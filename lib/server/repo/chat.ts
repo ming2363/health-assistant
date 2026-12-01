@@ -1,0 +1,47 @@
+import type { ResultSetHeader } from "mysql2";
+import { database } from "../db";
+
+type Ref = { label: string; href: string };
+const parse = <T>(v: unknown, d: T): T => (v == null ? d : typeof v === "string" ? JSON.parse(v) : (v as T));
+
+export async function createSession(userId: number, title: string): Promise<number> {
+  const [r] = await database().query<ResultSetHeader>("INSERT INTO chat_sessions (user_id, title) VALUES (?, ?)", [userId, title]);
+  return r.insertId;
+}
+
+export async function listSessions(userId: number) {
+  const [rows] = await database().query<any[]>("SELECT id, title, DATE_FORMAT(updated_at, '%Y-%m-%d %H:%i') AS at FROM chat_sessions WHERE user_id = ? ORDER BY updated_at DESC, id DESC LIMIT 50", [userId]);
+  return rows.map((r) => ({ id: r.id as number, title: r.title as string, updatedAt: r.at as string }));
+}
+
+export async function ownsSession(userId: number, id: number) {
+  const [rows] = await database().query<any[]>("SELECT id FROM chat_sessions WHERE id = ? AND user_id = ?", [id, userId]);
+  return rows.length > 0;
+}
+
+export async function getMessages(userId: number, sessionId: number) {
+  if (!(await ownsSession(userId, sessionId))) return null;
+  const [rows] = await database().query<any[]>("SELECT id, role, content, steps, data_refs FROM chat_messages WHERE session_id = ? ORDER BY id", [sessionId]);
+  return rows.map((r) => ({ id: r.id as number, role: r.role as "user" | "assistant", content: r.content as string, steps: parse<string[]>(r.steps, []), refs: parse<Ref[]>(r.data_refs, []) }));
+}
+
+export async function addMessage(sessionId: number, role: "user" | "assistant", content: string, steps: string[] = [], refs: Ref[] = []): Promise<number> {
+  const [r] = await database().query<ResultSetHeader>("INSERT INTO chat_messages (session_id, role, content, steps, data_refs) VALUES (?, ?, ?, ?, ?)", [sessionId, role, content, JSON.stringify(steps), JSON.stringify(refs)]);
+  await database().query("UPDATE chat_sessions SET updated_at = CURRENT_TIMESTAMP WHERE id = ?", [sessionId]);
+  return r.insertId;
+}
+
+export async function renameIfDefault(sessionId: number, title: string) {
+  await database().query("UPDATE chat_sessions SET title = ? WHERE id = ? AND title = '新的对话'", [title.slice(0, 20), sessionId]);
+}
+
+export async function deleteSession(userId: number, id: number) {
+  if (!(await ownsSession(userId, id))) return;
+  await database().query("DELETE FROM chat_messages WHERE session_id = ?", [id]);
+  await database().query("DELETE FROM chat_sessions WHERE id = ?", [id]);
+}
+
+export async function historyForModel(sessionId: number, limit = 10) {
+  const [rows] = await database().query<any[]>("SELECT role, content FROM chat_messages WHERE session_id = ? ORDER BY id DESC LIMIT ?", [sessionId, limit]);
+  return rows.reverse().map((r) => ({ role: r.role, content: r.content }));
+}

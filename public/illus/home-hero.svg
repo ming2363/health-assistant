@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 360" fill="none">
+  <defs>
+    <!-- 品牌红与浅红渐变 -->
+    <linearGradient id="hhBrand" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF6B66"/>
+      <stop offset="100%" stop-color="#D0312D"/>
+    </linearGradient>
+    <linearGradient id="hhCoral" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF9E99"/>
+      <stop offset="100%" stop-color="#E0433E"/>
+    </linearGradient>
+    <linearGradient id="hhSoft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF6F6"/>
+      <stop offset="100%" stop-color="#FCE3E2"/>
+    </linearGradient>
+    <!-- 磨砂玻璃面板 -->
+    <linearGradient id="hhGlass" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.82"/>
+      <stop offset="100%" stop-color="#FFF5F5" stop-opacity="0.58"/>
+    </linearGradient>
+    <linearGradient id="hhGlassBorder" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF6B66" stop-opacity="0.48"/>
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#D0312D" stop-opacity="0.28"/>
+    </linearGradient>
+    <!-- 曲线渐变带（左淡右浓，保证左半部分干净留空） -->
+    <linearGradient id="hhWave1" x1="15%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#FCE3E2" stop-opacity="0"/>
+      <stop offset="35%" stop-color="#FCE3E2" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="#FF6B66" stop-opacity="0.45"/>
+    </linearGradient>
+    <linearGradient id="hhWave2" x1="25%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#FCE3E2" stop-opacity="0"/>
+      <stop offset="40%" stop-color="#FAD1CF" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#D0312D" stop-opacity="0.32"/>
+    </linearGradient>
+    <radialGradient id="hhRightGlow" cx="74%" cy="50%" r="42%">
+      <stop offset="0%" stop-color="#FCE3E2" stop-opacity="0.72"/>
+      <stop offset="65%" stop-color="#FCE3E2" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="hhShadow" x="-25%" y="-25%" width="150%" height="160%">
+      <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#D0312D" flood-opacity="0.11"/>
+      <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#262626" flood-opacity="0.04"/>
+    </filter>
+  </defs>
+
+  <!-- 右侧柔和环境光晕（左半区 0~260 留白不遮挡前景文字） -->
+  <ellipse cx="445" cy="180" rx="210" ry="155" fill="url(#hhRightGlow)"/>
+
+  <!-- 贯穿右半区的柔和流体曲线丝带 -->
+  <path d="M 160 295 C 260 290 315 215 405 225 C 485 234 535 165 600 140 L 600 330 L 160 330 Z" fill="url(#hhWave1)" opacity="0.45"/>
+  <path d="M 140 280 C 245 275 305 190 400 205 C 485 218 535 135 600 105" stroke="url(#hhWave1)" stroke-width="3" stroke-linecap="round"/>
+  <path d="M 210 312 C 305 300 355 242 440 248 C 510 252 555 195 600 172" stroke="url(#hhWave2)" stroke-width="2" stroke-dasharray="5 6" stroke-linecap="round"/>
+
+  <!-- ================= 右侧底部等轴测磨砂底座 ================= -->
+  <g filter="url(#hhShadow)">
+    <path d="M 308 248 L 424 192 C 438 185 456 185 470 192 L 566 238 C 578 244 578 255 566 261 L 450 317 C 436 324 418 324 404 317 L 308 271 C 296 265 296 254 308 248 Z" fill="url(#hhSoft)" stroke="#FFFFFF" stroke-width="2"/>
+    <path d="M 336 248 L 428 204 C 439 199 453 199 464 204 L 538 240 C 547 244 547 252 538 256 L 446 300 C 435 305 421 305 410 300 L 336 264 C 327 260 327 252 336 248 Z" fill="#FFFFFF" opacity="0.65" stroke="#FAD1CF" stroke-width="1"/>
+  </g>
+
+  <!-- ================= 后层等轴测玻璃卡片（抽象环形与指标） ================= -->
+  <g filter="url(#hhShadow)" transform="translate(432, 46) skewY(10)">
+    <rect x="4" y="4" width="134" height="96" rx="16" fill="#FCE3E2" opacity="0.65"/>
+    <rect x="0" y="0" width="134" height="96" rx="16" fill="url(#hhGlass)" stroke="url(#hhGlassBorder)" stroke-width="1.5"/>
+    <!-- 抽象双环 -->
+    <circle cx="38" cy="48" r="22" stroke="#FADAD8" stroke-width="5"/>
+    <circle cx="38" cy="48" r="22" stroke="url(#hhBrand)" stroke-width="5" stroke-linecap="round" stroke-dasharray="95 140" transform="rotate(-90 38 48)"/>
+    <circle cx="38" cy="48" r="13" stroke="#FCE3E2" stroke-width="4"/>
+    <circle cx="38" cy="48" r="13" stroke="url(#hhCoral)" stroke-width="4" stroke-linecap="round" stroke-dasharray="54 85" transform="rotate(-90 38 48)"/>
+    <!-- 右侧抽象胶囊条 -->
+    <rect x="74" y="28" width="42" height="6" rx="3" fill="#D0312D" opacity="0.72"/>
+    <rect x="74" y="40" width="30" height="4" rx="2" fill="#E6A9A7"/>
+    <rect x="74" y="56" width="44" height="6" rx="3" fill="#FF6B66" opacity="0.75"/>
+    <rect x="74" y="68" width="24" height="4" rx="2" fill="#E6A9A7"/>
+  </g>
+
+  <!-- ================= 主视觉前层等轴测磨砂玻璃卡片（曲线与脉搏） ================= -->
+  <g filter="url(#hhShadow)" transform="translate(298, 92) skewY(-8)">
+    <rect x="-4" y="5" width="168" height="114" rx="18" fill="#FCE3E2" opacity="0.68"/>
+    <rect x="0" y="0" width="168" height="114" rx="18" fill="url(#hhGlass)" stroke="url(#hhGlassBorder)" stroke-width="1.5"/>
+    <!-- 顶部圆点与抽象胶囊线 -->
+    <circle cx="24" cy="24" r="6" fill="url(#hhBrand)"/>
+    <rect x="36" y="19" width="54" height="5" rx="2.5" fill="#D0312D" opacity="0.78"/>
+    <rect x="36" y="27" width="34" height="3.5" rx="1.75" fill="#E5ADAA"/>
+    <rect x="128" y="18" width="22" height="10" rx="5" fill="#FCE3E2"/>
+
+    <!-- 内部平滑健康能量曲线 -->
+    <path d="M 20 86 C 42 84 52 58 72 64 C 92 70 102 82 122 50 C 134 32 142 42 150 36 L 150 96 L 20 96 Z" fill="#FF6B66" opacity="0.16"/>
+    <path d="M 20 86 C 42 84 52 58 72 64 C 92 70 102 82 122 50 C 134 32 142 42 150 36" stroke="url(#hhBrand)" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="72" cy="64" r="3.5" fill="#FFFFFF" stroke="#D0312D" stroke-width="2"/>
+    <circle cx="122" cy="50" r="4" fill="#D0312D" stroke="#FFFFFF" stroke-width="1.8"/>
+  </g>
+
+  <!-- ================= 右侧悬浮 3D 立体红白心形与玻璃光环 ================= -->
+  <g filter="url(#hhShadow)" transform="translate(454, 156)">
+    <!-- 环绕心形的半透明椭圆轨道 -->
+    <ellipse cx="44" cy="48" rx="54" ry="22" transform="rotate(-18 44 48)" stroke="url(#hhGlassBorder)" stroke-width="2" fill="url(#hhGlass)" fill-opacity="0.35"/>
+    <!-- 3D 心形深色厚度层 -->
+    <path d="M 47 77 C 47 77 13 54 13 33 C 13 20 23 12 34 12 C 41 12 45 16 47 20 C 49 16 53 12 60 12 C 71 12 81 20 81 33 C 81 54 47 77 47 77 Z" fill="#B5221E" opacity="0.85"/>
+    <!-- 3D 心形正面渐变层 -->
+    <path d="M 44 74 C 44 74 10 51 10 30 C 10 17 20 9 31 9 C 38 9 42 13 44 17 C 46 13 50 9 57 9 C 68 9 78 17 78 30 C 78 51 44 74 44 74 Z" fill="url(#hhBrand)" stroke="#FFACA8" stroke-width="1"/>
+    <!-- 心形左上高光弧 -->
+    <path d="M 20 28 C 20 21 25 16 31 16" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" opacity="0.7"/>
+  </g>
+
+  <!-- 漂浮微光圆珠（全部集中在右半部） -->
+  <circle cx="284" cy="182" r="4" fill="#FF9E99" opacity="0.65"/>
+  <circle cx="385" cy="56" r="5.5" fill="url(#hhBrand)" opacity="0.8"/>
+  <circle cx="572" cy="176" r="6" fill="url(#hhCoral)" opacity="0.85"/>
+  <circle cx="348" cy="292" r="4.5" fill="#F29B97" opacity="0.7"/>
+</svg>

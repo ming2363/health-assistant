@@ -1,0 +1,277 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 640" fill="none">
+  <defs>
+    <!-- 品牌红与浅红渐变 -->
+    <linearGradient id="brandGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF6B66"/>
+      <stop offset="100%" stop-color="#D0312D"/>
+    </linearGradient>
+    <linearGradient id="brandDarkGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#D0312D"/>
+      <stop offset="100%" stop-color="#A8201C"/>
+    </linearGradient>
+    <linearGradient id="softPinkGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF5F5"/>
+      <stop offset="100%" stop-color="#FCE3E2"/>
+    </linearGradient>
+    <linearGradient id="coralGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF9E99"/>
+      <stop offset="100%" stop-color="#FF524D"/>
+    </linearGradient>
+    <!-- 底座顶面与侧面渐变 -->
+    <linearGradient id="baseTop" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F4F4F7"/>
+    </linearGradient>
+    <linearGradient id="baseSide" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#E2E2E8"/>
+      <stop offset="50%" stop-color="#F2D7D6"/>
+      <stop offset="100%" stop-color="#DCDCE4"/>
+    </linearGradient>
+    <!-- 玻璃面板渐变 -->
+    <linearGradient id="glassFill" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.86"/>
+      <stop offset="100%" stop-color="#FFF8F8" stop-opacity="0.64"/>
+    </linearGradient>
+    <linearGradient id="glassStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF6B66" stop-opacity="0.55"/>
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#D0312D" stop-opacity="0.35"/>
+    </linearGradient>
+    <linearGradient id="glassShine" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="chartArea" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FF6B66" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#FF6B66" stop-opacity="0.0"/>
+    </linearGradient>
+    <!-- 背景柔和光晕 -->
+    <radialGradient id="bgGlow" cx="50%" cy="52%" r="46%">
+      <stop offset="0%" stop-color="#FCE3E2" stop-opacity="0.75"/>
+      <stop offset="55%" stop-color="#FCE3E2" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <!-- 柔和投影滤镜 -->
+    <filter id="baseShadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="24" stdDeviation="24" flood-color="#D0312D" flood-opacity="0.14"/>
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#1A1A26" flood-opacity="0.06"/>
+    </filter>
+    <filter id="cardShadow" x="-25%" y="-25%" width="150%" height="160%">
+      <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#D0312D" flood-opacity="0.12"/>
+      <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#262626" flood-opacity="0.05"/>
+    </filter>
+    <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+    </filter>
+  </defs>
+
+  <!-- 背景氛围光 -->
+  <ellipse cx="400" cy="340" rx="340" ry="250" fill="url(#bgGlow)"/>
+
+  <!-- 底部等轴测环境装饰环线 -->
+  <ellipse cx="400" cy="445" rx="285" ry="135" stroke="#FCE3E2" stroke-width="1.5" stroke-dasharray="6 8"/>
+  <ellipse cx="400" cy="445" rx="235" ry="110" stroke="#F5C6C4" stroke-width="1" stroke-opacity="0.6"/>
+
+  <!-- ================= 中央等轴测圆角底座 ================= -->
+  <g filter="url(#baseShadow)">
+    <!-- 底座厚度层（侧面） -->
+    <path d="M 210 426 L 372 344 C 390 335 410 335 428 344 L 590 426 C 604 433 604 447 590 454 L 590 474 C 604 467 604 460 590 468 L 428 550 C 410 559 390 559 372 550 L 210 468 C 199 462 199 456 210 454 Z" fill="url(#baseSide)"/>
+    <!-- 底座红色流光腰线 -->
+    <path d="M 204 447 L 372 532 C 390 541 410 541 428 532 L 596 447" stroke="url(#brandGrad)" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+    <!-- 底座顶面 -->
+    <path d="M 210 422 L 372 340 C 390 331 410 331 428 340 L 590 422 C 606 430 606 444 590 452 L 428 534 C 410 543 390 543 372 534 L 210 452 C 194 444 194 430 210 422 Z" fill="url(#baseTop)" stroke="#FFFFFF" stroke-width="2"/>
+    <!-- 底座内嵌浅粉同心台面 -->
+    <path d="M 254 422 L 378 359 C 392 352 408 352 422 359 L 546 422 C 558 428 558 438 546 444 L 422 507 C 408 514 392 514 378 507 L 254 444 C 242 438 242 428 254 422 Z" fill="url(#softPinkGrad)" stroke="#FAD1CF" stroke-width="1"/>
+  </g>
+
+  <!-- 底座中心投射阴影 -->
+  <ellipse cx="400" cy="430" rx="88" ry="38" fill="#D0312D" opacity="0.14"/>
+
+  <!-- 连接中央与四周面板的能量流光虚线 -->
+  <g stroke="#D0312D" stroke-width="1.5" stroke-dasharray="4 6" stroke-linecap="round" opacity="0.45">
+    <path d="M 320 350 C 260 320 230 270 210 235"/>
+    <path d="M 480 350 C 535 320 565 265 585 225"/>
+    <path d="M 290 445 C 240 455 205 460 185 450"/>
+    <path d="M 510 445 C 555 455 590 455 615 440"/>
+  </g>
+
+  <!-- ================= 中央直立等轴测立体手机 ================= -->
+  <g filter="url(#cardShadow)">
+    <!-- 手机右侧3D厚度面 -->
+    <path d="M 462 150 L 474 156 C 481 159 486 168 486 178 L 486 392 C 486 402 480 410 473 414 L 460 408 Z" fill="url(#brandDarkGrad)"/>
+    <!-- 手机底部3D厚度面 -->
+    <path d="M 326 372 L 338 378 L 473 414 L 461 408 Z" fill="#9E1C18"/>
+    <!-- 手机机身背板边框 -->
+    <rect x="320" y="138" width="152" height="270" rx="26" transform="skewY(11) translate(0,-72)" fill="url(#brandGrad)" stroke="#FF9E99" stroke-width="1.5"/>
+    <!-- 手机屏幕内衬 -->
+    <rect x="328" y="148" width="136" height="250" rx="20" transform="skewY(11) translate(0,-72)" fill="#FFFFFF"/>
+    <!-- 屏幕顶部浅粉渐变背景 -->
+    <rect x="333" y="154" width="126" height="148" rx="15" transform="skewY(11) translate(0,-72)" fill="url(#softPinkGrad)" opacity="0.65"/>
+    <!-- 屏幕顶部听筒胶囊 -->
+    <rect x="378" y="158" width="36" height="5" rx="2.5" transform="skewY(11) translate(0,-72)" fill="#E5C5C4"/>
+
+    <!-- 屏幕中央：三环健康进度 -->
+    <g transform="skewY(11) translate(0,-72)">
+      <!-- 外环底轨与进度（品牌红） -->
+      <circle cx="396" cy="226" r="42" stroke="#FADAD8" stroke-width="8"/>
+      <circle cx="396" cy="226" r="42" stroke="url(#brandGrad)" stroke-width="8" stroke-linecap="round" stroke-dasharray="205 264" transform="rotate(-90 396 226)"/>
+      <!-- 中环底轨与进度（珊瑚红） -->
+      <circle cx="396" cy="226" r="30" stroke="#FCE6E5" stroke-width="7"/>
+      <circle cx="396" cy="226" r="30" stroke="url(#coralGrad)" stroke-width="7" stroke-linecap="round" stroke-dasharray="138 189" transform="rotate(-90 396 226)"/>
+      <!-- 内环底轨与进度（柔和粉红） -->
+      <circle cx="396" cy="226" r="19" stroke="#FDF0EF" stroke-width="6"/>
+      <circle cx="396" cy="226" r="19" stroke="#FF8580" stroke-width="6" stroke-linecap="round" stroke-dasharray="82 120" transform="rotate(-90 396 226)"/>
+      <!-- 中心小爱心 -->
+      <path d="M 396 231 C 396 231 388 225 388 220 C 388 217 391 215 393.5 215 C 395 215 396 216 396 217.2 C 396 216 397 215 398.5 215 C 401 215 404 217 404 220 C 404 225 396 231 396 231 Z" fill="url(#brandGrad)"/>
+
+      <!-- 屏幕下半部：三组抽象指标卡片 -->
+      <rect x="342" y="286" width="108" height="22" rx="7" fill="#FFF5F5" stroke="#FADAD8" stroke-width="1"/>
+      <circle cx="354" cy="297" r="5" fill="url(#brandGrad)"/>
+      <rect x="366" y="293" width="46" height="4" rx="2" fill="#D0312D" opacity="0.75"/>
+      <rect x="366" y="300" width="28" height="3" rx="1.5" fill="#E6B0AE"/>
+      <rect x="424" y="294" width="18" height="6" rx="3" fill="#FADAD8"/>
+
+      <rect x="342" y="315" width="108" height="22" rx="7" fill="#FFF5F5" stroke="#FADAD8" stroke-width="1"/>
+      <circle cx="354" cy="326" r="5" fill="url(#coralGrad)"/>
+      <rect x="366" y="322" width="38" height="4" rx="2" fill="#FF6B66" opacity="0.8"/>
+      <rect x="366" y="329" width="24" height="3" rx="1.5" fill="#E6B0AE"/>
+      <rect x="424" y="323" width="18" height="6" rx="3" fill="#FADAD8"/>
+
+      <rect x="342" y="344" width="108" height="22" rx="7" fill="#FFF5F5" stroke="#FADAD8" stroke-width="1"/>
+      <circle cx="354" cy="355" r="5" fill="#FF9E99"/>
+      <rect x="366" y="351" width="52" height="4" rx="2" fill="#E07A76" opacity="0.8"/>
+      <rect x="366" y="358" width="32" height="3" rx="1.5" fill="#E6B0AE"/>
+      <rect x="424" y="352" width="18" height="6" rx="3" fill="#FADAD8"/>
+
+      <!-- 屏幕高光斜带 -->
+      <path d="M 332 152 L 385 152 L 332 265 Z" fill="url(#glassShine)" opacity="0.5"/>
+    </g>
+  </g>
+
+  <!-- ================= 1. 左上漂浮玻璃面板：折线趋势图 ================= -->
+  <g filter="url(#cardShadow)" transform="translate(76, 108) skewY(-8)">
+    <!-- 玻璃3D厚度底衬 -->
+    <rect x="-4" y="5" width="184" height="122" rx="18" fill="#FCE3E2" opacity="0.7"/>
+    <!-- 磨砂玻璃主体 -->
+    <rect x="0" y="0" width="184" height="122" rx="18" fill="url(#glassFill)" stroke="url(#glassStroke)" stroke-width="1.5"/>
+    <!-- 玻璃反光斜条 -->
+    <path d="M 16 2 L 76 2 L 28 120 L 10 120 Z" fill="url(#glassShine)" opacity="0.35"/>
+    <!-- 顶部抽象标题胶囊与状态点 -->
+    <circle cx="24" cy="24" r="6" fill="url(#brandGrad)"/>
+    <rect x="36" y="20" width="52" height="5" rx="2.5" fill="#D0312D" opacity="0.75"/>
+    <rect x="36" y="28" width="32" height="3.5" rx="1.75" fill="#E3A8A6"/>
+    <rect x="138" y="19" width="26" height="12" rx="6" fill="#FCE3E2"/>
+    <circle cx="151" cy="25" r="3" fill="#D0312D"/>
+
+    <!-- 折线图网格参考线 -->
+    <line x1="20" y1="54" x2="164" y2="54" stroke="#F4D3D2" stroke-width="1" stroke-dasharray="3 3"/>
+    <line x1="20" y1="78" x2="164" y2="78" stroke="#F4D3D2" stroke-width="1" stroke-dasharray="3 3"/>
+    <line x1="20" y1="102" x2="164" y2="102" stroke="#F4D3D2" stroke-width="1"/>
+
+    <!-- 折线下方渐变填充区 -->
+    <path d="M 22 92 C 42 88 52 64 70 68 C 88 72 102 90 120 58 C 134 36 148 48 162 38 L 162 102 L 22 102 Z" fill="url(#chartArea)"/>
+    <!-- 平滑趋势折线 -->
+    <path d="M 22 92 C 42 88 52 64 70 68 C 88 72 102 90 120 58 C 134 36 148 48 162 38" stroke="url(#brandGrad)" stroke-width="3.2" stroke-linecap="round"/>
+    <!-- 关键节点圆点 -->
+    <circle cx="70" cy="68" r="4" fill="#FFFFFF" stroke="#D0312D" stroke-width="2.5"/>
+    <circle cx="120" cy="58" r="4" fill="#FFFFFF" stroke="#D0312D" stroke-width="2.5"/>
+    <circle cx="162" cy="38" r="5" fill="#D0312D" stroke="#FFFFFF" stroke-width="2"/>
+  </g>
+
+  <!-- ================= 2. 右上漂浮玻璃面板：心率波形 ================= -->
+  <g filter="url(#cardShadow)" transform="translate(538, 86) skewY(8)">
+    <!-- 玻璃3D厚度底衬 -->
+    <rect x="4" y="5" width="184" height="122" rx="18" fill="#FCE3E2" opacity="0.7"/>
+    <!-- 磨砂玻璃主体 -->
+    <rect x="0" y="0" width="184" height="122" rx="18" fill="url(#glassFill)" stroke="url(#glassStroke)" stroke-width="1.5"/>
+    <!-- 顶部立体爱心徽章 + 抽象胶囊条 -->
+    <rect x="18" y="16" width="32" height="32" rx="10" fill="url(#softPinkGrad)" stroke="#FAD1CF" stroke-width="1"/>
+    <path d="M 34 39 C 34 39 24 32 24 26.5 C 24 23.2 26.8 21 29.8 21 C 31.8 21 33.2 22.1 34 23.5 C 34.8 22.1 36.2 21 38.2 21 C 41.2 21 44 23.2 44 26.5 C 44 32 34 39 34 39 Z" fill="url(#brandGrad)"/>
+    <rect x="60" y="21" width="48" height="6" rx="3" fill="#D0312D" opacity="0.8"/>
+    <rect x="60" y="32" width="72" height="4" rx="2" fill="#E5ADAA"/>
+    <!-- 右上呼吸灯点 -->
+    <circle cx="156" cy="26" r="7" fill="#FCE3E2"/>
+    <circle cx="156" cy="26" r="3.5" fill="#D0312D"/>
+
+    <!-- 心率 ECG 波形区底框 -->
+    <rect x="18" y="58" width="148" height="48" rx="10" fill="#FFF7F7" stroke="#FADAD8" stroke-width="1"/>
+    <!-- 心率脉冲波形线 -->
+    <path d="M 26 84 L 54 84 L 62 74 L 70 94 L 80 63 L 90 98 L 98 76 L 106 84 L 130 84 L 138 72 L 145 89 L 152 84 L 158 84" stroke="url(#brandGrad)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="158" cy="84" r="3.5" fill="#D0312D"/>
+  </g>
+
+  <!-- ================= 3. 左下漂浮玻璃面板：碗与筷子（饮食记录） ================= -->
+  <g filter="url(#cardShadow)" transform="translate(64, 344) skewY(7)">
+    <!-- 玻璃3D厚度底衬 -->
+    <rect x="-4" y="5" width="186" height="134" rx="18" fill="#FCE3E2" opacity="0.72"/>
+    <!-- 磨砂玻璃主体 -->
+    <rect x="0" y="0" width="186" height="134" rx="18" fill="url(#glassFill)" stroke="url(#glassStroke)" stroke-width="1.5"/>
+
+    <!-- 筷子（双平行斜杆） -->
+    <path d="M 48 34 L 148 18" stroke="#D0312D" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M 52 43 L 152 25" stroke="#FF6B66" stroke-width="3.5" stroke-linecap="round"/>
+
+    <!-- 碗底部投影 -->
+    <ellipse cx="94" cy="96" rx="44" ry="12" fill="#D0312D" opacity="0.12"/>
+    <!-- 碗底圈足 -->
+    <path d="M 76 90 L 76 96 C 76 101 112 101 112 96 L 112 90 Z" fill="#E8C6C5"/>
+    <!-- 立体圆碗碗身 -->
+    <path d="M 46 58 C 46 84 66 95 94 95 C 122 95 142 84 142 58 Z" fill="url(#brandGrad)"/>
+    <!-- 碗身装饰白腰线 -->
+    <path d="M 52 70 C 66 77 122 77 136 70" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.65"/>
+    <!-- 碗口椭圆与食物内衬 -->
+    <ellipse cx="94" cy="58" rx="48" ry="15" fill="#FFFFFF" stroke="#FAD1CF" stroke-width="2"/>
+    <ellipse cx="94" cy="59" rx="41" ry="11" fill="url(#softPinkGrad)"/>
+    <!-- 碗内抽象健康食材圆球 -->
+    <circle cx="80" cy="58" r="6" fill="#FF6B66"/>
+    <circle cx="95" cy="61" r="7" fill="#D0312D"/>
+    <circle cx="109" cy="57" r="5.5" fill="#FF9E99"/>
+
+    <!-- 底部营养热量进度胶囊条 -->
+    <rect x="26" y="112" width="134" height="7" rx="3.5" fill="#FCE3E2"/>
+    <rect x="26" y="112" width="92" height="7" rx="3.5" fill="url(#brandGrad)"/>
+  </g>
+
+  <!-- ================= 4. 右下漂浮玻璃面板：等轴测体重秤 ================= -->
+  <g filter="url(#cardShadow)" transform="translate(548, 336) skewY(-7)">
+    <!-- 玻璃3D厚度底衬 -->
+    <rect x="4" y="5" width="186" height="134" rx="18" fill="#FCE3E2" opacity="0.72"/>
+    <!-- 磨砂玻璃主体 -->
+    <rect x="0" y="0" width="186" height="134" rx="18" fill="url(#glassFill)" stroke="url(#glassStroke)" stroke-width="1.5"/>
+
+    <!-- 体重秤3D底座厚度 -->
+    <rect x="38" y="25" width="110" height="88" rx="20" fill="#E8C5C4"/>
+    <!-- 体重秤面板主体 -->
+    <rect x="38" y="18" width="110" height="88" rx="20" fill="#FFFFFF" stroke="#F3C5C3" stroke-width="1.5"/>
+    <!-- 体重秤中心分隔线 -->
+    <line x1="93" y1="54" x2="93" y2="98" stroke="#FCE3E2" stroke-width="1.5"/>
+
+    <!-- 四个电极金属/浅粉踏垫 -->
+    <rect x="48" y="52" width="32" height="16" rx="8" fill="url(#softPinkGrad)" stroke="#F4B8B5" stroke-width="1"/>
+    <rect x="106" y="52" width="32" height="16" rx="8" fill="url(#softPinkGrad)" stroke="#F4B8B5" stroke-width="1"/>
+    <rect x="48" y="76" width="32" height="16" rx="8" fill="url(#softPinkGrad)" stroke="#F4B8B5" stroke-width="1"/>
+    <rect x="106" y="76" width="32" height="16" rx="8" fill="url(#softPinkGrad)" stroke="#F4B8B5" stroke-width="1"/>
+
+    <!-- 顶部半圆刻度表盘窗口 -->
+    <path d="M 69 44 A 24 24 0 0 1 117 44 Z" fill="#FFF5F5" stroke="url(#brandGrad)" stroke-width="2"/>
+    <!-- 表盘指针 -->
+    <line x1="93" y1="43" x2="104" y2="29" stroke="#D0312D" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="93" cy="43" r="3" fill="#D0312D"/>
+
+    <!-- 底部进度点 -->
+    <circle cx="77" cy="119" r="3.5" fill="#D0312D"/>
+    <circle cx="93" cy="119" r="3.5" fill="#FF8580"/>
+    <circle cx="109" cy="119" r="3.5" fill="#FAD1CF"/>
+  </g>
+
+  <!-- ================= 漂浮3D装饰球体与几何微粒 ================= -->
+  <g filter="url(#softGlow)">
+    <circle cx="288" cy="135" r="8" fill="url(#brandGrad)"/>
+    <circle cx="516" cy="148" r="6" fill="url(#coralGrad)"/>
+    <circle cx="252" cy="312" r="5" fill="#FF8580"/>
+    <circle cx="542" cy="306" r="7" fill="url(#brandGrad)"/>
+    <circle cx="398" cy="96" r="4.5" fill="#FF9E99"/>
+    <circle cx="400" cy="566" r="5" fill="#F4A5A2"/>
+  </g>
+</svg>

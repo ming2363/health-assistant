@@ -1,0 +1,25 @@
+/* 移植自 ../toolbox/prototype/v2/health/weekly.html 的 <style> */
+.week-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.week-nav .wk-title{display:flex;align-items:baseline;gap:8px}
+.week-nav b{font-size:16px}
+.week-nav .meta{font-size:12px;color:var(--label2)}
+.week-nav button{width:36px;height:36px;border-radius:18px;display:grid;place-items:center;color:var(--brand)}
+.week-nav button:disabled{color:var(--label3)}
+.week-nav svg{width:10px;height:16px}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr)}
+.kpi{padding:14px 16px;border-bottom:.5px solid var(--sep)}
+.kpi:nth-child(odd){border-right:.5px solid var(--sep)}
+.kpi .k{font-size:13px;color:var(--label2)}
+.kpi .v{font-size:24px;font-weight:700;margin-top:2px}
+.kpi .v small{font-size:13px;font-weight:500;color:var(--label2);margin-left:2px}
+.kpi .s{font-size:12px;color:var(--label2);min-height:16px}
+.kpi .s.up{color:var(--orange)} .kpi .s.down{color:var(--green)}
+.chart{padding:16px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin-top:6px;text-align:center;font-size:12px;color:var(--label2)}
+.notes{list-style:none;margin:0;padding:0}
+.notes li{padding:14px 16px;position:relative}
+.notes li+li::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.notes b{display:block;font-size:15px}
+.notes p{font-size:14px;color:var(--label2);margin-top:3px}
+@media (min-width:768px){.kpis{grid-template-columns:repeat(4,1fr)}.kpi{border-bottom:0;border-right:.5px solid var(--sep)}.kpi:last-child{border-right:0}}
+@media (min-width:1024px){.wk-cols{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:24px;align-items:start}}

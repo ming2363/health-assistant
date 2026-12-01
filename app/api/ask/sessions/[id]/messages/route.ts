@@ -1,0 +1,20 @@
+import { z } from "zod";
+import { requireUser } from "@/lib/server/auth";
+import { ownsSession } from "@/lib/server/repo/chat";
+import { askStream } from "@/lib/server/ask/run";
+import { errorResponse, HttpError } from "@/lib/server/errors";
+
+const Body = z.object({ text: z.string().trim().min(1).max(500), model: z.string().min(1).max(64).optional() });
+
+export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    const me = await requireUser(req);
+    const id = Number((await params).id);
+    if (!(await ownsSession(me.userId, id))) throw new HttpError(404, "NOT_FOUND");
+    const p = Body.safeParse(await req.json().catch(() => ({})));
+    if (!p.success) throw new HttpError(400, "INVALID_INPUT");
+    return new Response(askStream(me.userId, id, p.data.text, p.data.model), { headers: { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-cache", "x-accel-buffering": "no" } });
+  } catch (e) {
+    return errorResponse(e);
+  }
+}

@@ -1,0 +1,7 @@
+import { database } from "@/lib/server/db";
+
+const TABLES = ["profiles", "goals", "weights", "water_logs", "dishes", "dish_images", "meals", "meal_items", "body_compositions", "sleeps", "activities", "advice_cache", "chat_sessions", "chat_messages", "manual_metrics", "workouts", "shares", "recipe_cache", "weekly_reports", "checkup_items", "checkup_pages", "checkups"];
+
+export async function resetDb() {
+  for (const t of TABLES) await database().query(`DELETE FROM ${t}`);
+}

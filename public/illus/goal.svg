@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 150">
+  <defs>
+    <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB3AE"/><stop offset="1" stop-color="#F28A84"/></linearGradient>
+    <radialGradient id="g2" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FCE3E2"/><stop offset="1" stop-color="#FCE3E2" stop-opacity="0"/></radialGradient>
+  </defs>
+  <!-- 地面光晕 -->
+  <ellipse cx="128" cy="128" rx="96" ry="16" fill="url(#g2)"/>
+  <!-- 奔跑轨迹 -->
+  <path d="M18 112 C 50 40, 92 150, 140 88 S 208 60, 226 78" fill="none" stroke="#F0A9A6" stroke-width="1.6" stroke-dasharray="3 5" stroke-linecap="round"/>
+  <!-- 靶心 -->
+  <g transform="translate(226 78)">
+    <ellipse rx="9" ry="20" fill="#fff" stroke="#D0312D" stroke-width="3"/>
+    <ellipse rx="5.5" ry="12.5" fill="none" stroke="#D0312D" stroke-width="2.5"/>
+    <ellipse rx="2.2" ry="5" fill="#D0312D"/>
+  </g>
+  <!-- 人物：奔跑 + 手举旗子 -->
+  <g stroke="#262626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <!-- 后腿 -->
+    <path d="M118 96 L100 112 L86 108" fill="none"/>
+    <path d="M80 104 l8 4 -2 5 -10 -3 z" fill="#262626"/>
+    <!-- 前腿 -->
+    <path d="M124 96 L134 116 L130 134" fill="none"/>
+    <path d="M124 134 l12 0 2 5 -14 0 z" fill="#262626"/>
+    <!-- 裤子 -->
+    <path d="M112 84 L130 84 L134 100 L116 102 Z" fill="#fff"/>
+    <!-- 上衣 -->
+    <path d="M108 56 Q120 50 134 56 L136 86 L110 88 Z" fill="url(#g1)"/>
+    <!-- 后臂 -->
+    <path d="M110 62 L96 76 L102 86" fill="none"/>
+    <!-- 前臂举旗 -->
+    <path d="M132 60 L146 50 L152 40" fill="none"/>
+    <!-- 头 -->
+    <circle cx="121" cy="42" r="9" fill="#fff"/>
+    <path d="M113 38 q3 -9 13 -6 q4 2 3 7 q-6 -3 -16 -1z" fill="#262626"/>
+  </g>
+  <!-- 旗杆与旗 -->
+  <path d="M152 44 L162 14" stroke="#262626" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M162 14 L176 22 L159 26 Z" fill="#D0312D"/>
+</svg>

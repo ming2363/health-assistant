@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" fill="none">
+  <defs>
+    <linearGradient id="impBrand" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF6B66"/>
+      <stop offset="100%" stop-color="#D0312D"/>
+    </linearGradient>
+    <linearGradient id="impDark" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#C82824"/>
+      <stop offset="100%" stop-color="#9A1A17"/>
+    </linearGradient>
+    <linearGradient id="impBaseTop" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F3F3F7"/>
+    </linearGradient>
+    <linearGradient id="impBaseSide" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#E2E2E8"/>
+      <stop offset="50%" stop-color="#F2D3D2"/>
+      <stop offset="100%" stop-color="#DDDDE4"/>
+    </linearGradient>
+    <linearGradient id="impGlass" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#FFF5F5" stop-opacity="0.65"/>
+    </linearGradient>
+    <linearGradient id="impBorder" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF6B66" stop-opacity="0.55"/>
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#D0312D" stop-opacity="0.35"/>
+    </linearGradient>
+    <radialGradient id="impGlow" cx="50%" cy="54%" r="48%">
+      <stop offset="0%" stop-color="#FCE3E2" stop-opacity="0.82"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="impShadow" x="-25%" y="-25%" width="150%" height="160%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#D0312D" flood-opacity="0.13"/>
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#262626" flood-opacity="0.05"/>
+    </filter>
+  </defs>
+
+  <!-- 背景柔光 -->
+  <ellipse cx="160" cy="120" rx="136" ry="86" fill="url(#impGlow)"/>
+
+  <!-- 底部等轴测接收底座 -->
+  <g filter="url(#impShadow)">
+    <path d="M 62 156 L 146 116 C 155 112 165 112 174 116 L 258 156 C 266 160 266 168 258 172 L 174 212 C 165 216 155 216 146 212 L 62 172 C 54 168 54 160 62 156 Z" fill="url(#impBaseSide)" transform="translate(0, 6)"/>
+    <path d="M 62 154 L 146 114 C 155 110 165 110 174 114 L 258 154 C 266 158 266 166 258 170 L 174 210 C 165 214 155 214 146 210 L 62 170 C 54 166 54 158 62 154 Z" fill="url(#impBaseTop)" stroke="#FFFFFF" stroke-width="1.5"/>
+    <!-- 底座内发光接收槽 -->
+    <path d="M 92 154 L 150 126 C 156 123 164 123 170 126 L 228 154 C 234 157 234 163 228 166 L 170 194 C 164 197 156 197 150 194 L 92 166 C 86 163 86 157 92 154 Z" fill="#FCE3E2" stroke="#F4B8B5" stroke-width="1"/>
+    <ellipse cx="160" cy="160" rx="36" ry="15" fill="#D0312D" opacity="0.16"/>
+  </g>
+
+  <!-- 层叠相册图片卡片 1（左后层：食物/相册抽象图） -->
+  <g filter="url(#impShadow)" transform="translate(56, 46) rotate(-11) skewY(-5)">
+    <rect x="-3" y="3" width="96" height="76" rx="14" fill="#FCE3E2" opacity="0.75"/>
+    <rect x="0" y="0" width="96" height="76" rx="14" fill="url(#impGlass)" stroke="url(#impBorder)" stroke-width="1.5"/>
+    <!-- 相册图片内框：太阳与抽象山峰 -->
+    <rect x="10" y="10" width="76" height="46" rx="8" fill="#FFF5F5"/>
+    <circle cx="26" cy="24" r="6" fill="#FF8580"/>
+    <path d="M 14 52 L 36 32 L 54 46 L 66 36 L 82 52 Z" fill="url(#impBrand)" opacity="0.75"/>
+    <rect x="12" y="63" width="44" height="4.5" rx="2.25" fill="#E39B98"/>
+  </g>
+
+  <!-- 层叠相册图片卡片 2（右后层：健康截图圆环图） -->
+  <g filter="url(#impShadow)" transform="translate(166, 32) rotate(10) skewY(5)">
+    <rect x="3" y="3" width="96" height="76" rx="14" fill="#FCE3E2" opacity="0.75"/>
+    <rect x="0" y="0" width="96" height="76" rx="14" fill="url(#impGlass)" stroke="url(#impBorder)" stroke-width="1.5"/>
+    <circle cx="34" cy="36" r="16" stroke="#FADAD8" stroke-width="4.5"/>
+    <circle cx="34" cy="36" r="16" stroke="url(#impBrand)" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="68 100" transform="rotate(-90 34 36)"/>
+    <rect x="58" y="24" width="24" height="5" rx="2.5" fill="#D0312D" opacity="0.75"/>
+    <rect x="58" y="34" width="18" height="4" rx="2" fill="#E5ADAA"/>
+    <rect x="58" y="44" width="22" height="4" rx="2" fill="#E5ADAA"/>
+  </g>
+
+  <!-- 层叠相册图片卡片 3（中前层磨砂主卡片） -->
+  <g filter="url(#impShadow)" transform="translate(104, 48) skewY(-4)">
+    <rect x="-3" y="4" width="112" height="84" rx="16" fill="#FCE3E2" opacity="0.78"/>
+    <rect x="0" y="0" width="112" height="84" rx="16" fill="url(#impGlass)" stroke="url(#impBorder)" stroke-width="1.5"/>
+    <rect x="12" y="12" width="88" height="48" rx="9" fill="#FFF6F6" stroke="#FADAD8" stroke-width="1"/>
+    <!-- 抽象体脂/睡眠曲线缩略图 -->
+    <path d="M 20 48 C 34 46 42 28 56 34 C 70 40 78 22 92 24" stroke="url(#impBrand)" stroke-width="2.8" stroke-linecap="round"/>
+    <circle cx="56" cy="34" r="3" fill="#FFFFFF" stroke="#D0312D" stroke-width="2"/>
+    <circle cx="92" cy="24" r="3.5" fill="#D0312D"/>
+    <rect x="14" y="67" width="52" height="5" rx="2.5" fill="#D0312D" opacity="0.65"/>
+    <rect x="74" y="67" width="24" height="5" rx="2.5" fill="#FAD1CF"/>
+  </g>
+
+  <!-- 能量导入轨迹虚线 -->
+  <line x1="142" y1="162" x2="142" y2="128" stroke="#D0312D" stroke-width="1.5" stroke-dasharray="3 4" opacity="0.5"/>
+  <line x1="178" y1="162" x2="178" y2="128" stroke="#D0312D" stroke-width="1.5" stroke-dasharray="3 4" opacity="0.5"/>
+
+  <!-- 前景中央 3D 立体品牌红箭头（连接底座与卡片群） -->
+  <g filter="url(#impShadow)" transform="translate(132, 92)">
+    <!-- 箭头3D深色侧面厚度 -->
+    <path d="M 31 5 L 55 31 C 57 33 56 37 52 37 L 40 37 L 40 65 C 40 68 38 70 35 70 L 25 70 C 22 70 20 68 20 65 L 20 37 L 8 37 C 4 37 3 33 5 31 L 29 5 C 30 4 30 4 31 5 Z" fill="url(#impDark)"/>
+    <!-- 箭头正面亮红渐变 -->
+    <path d="M 28 2 L 52 28 C 54 30 53 34 49 34 L 37 34 L 37 62 C 37 65 35 67 32 67 L 22 67 C 19 67 17 65 17 62 L 17 34 L 5 34 C 1 34 0 30 2 28 L 26 2 C 27 1 27 1 28 2 Z" fill="url(#impBrand)" stroke="#FFACA8" stroke-width="1"/>
+    <!-- 箭头高光 -->
+    <path d="M 27 8 L 11 26" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.65"/>
+  </g>
+
+  <!-- 漂浮光点 -->
+  <circle cx="48" cy="128" r="4" fill="#FF8580" opacity="0.8"/>
+  <circle cx="272" cy="116" r="5" fill="url(#impBrand)" opacity="0.85"/>
+  <circle cx="160" cy="20" r="3.5" fill="#FF9E99" opacity="0.75"/>
+</svg>

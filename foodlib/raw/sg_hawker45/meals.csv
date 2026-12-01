@@ -1,0 +1,46 @@
+code,cuisine,nameEn,nameZh,aliases,portion,kj100,protein100,fat100,carb100
+C01,新马华人小吃,Steamed Chicken Rice,海南鸡饭（白斩鸡）,白鸡饭|Nasi Ayam,412,789,9.3,7.4,21.2
+C02,新马华人小吃,Roasted Chicken Rice,烧鸡饭,烧鸡饭|Roasted Chicken Rice,285,768,8.3,6.3,23.4
+C03,新马华人小吃,Char Kuay Teow,炒粿条,Char Kway Teow|炒河粉,362,762,4.0,6.3,27.4
+C04,新马华人小吃,Yang Zhou Fried Rice,扬州炒饭,Yangzhou Fried Rice,388,746,5.8,4.9,27.7
+C05,新马华人小吃,Fried Carrot Cake,炒菜头粿,炒萝卜糕|Chai Tow Kway,271,732,9.0,11.5,8.9
+C06,新马华人小吃,Sin Chew Bee Hoon,星洲炒米粉,星洲米粉|Singapore Noodles,386,689,6.6,5.2,22.7
+C07,新马华人小吃,Minced Meat Mee Pok,肉脞面,肉碎面薄|Bak Chor Mee,383,677,8.3,6.9,16.6
+C08,新马华人小吃,Economical Mee Goreng,经济炒面,经济面|Economic Fried Noodles,350,677,3.5,2.2,31.9
+C09,新马华人小吃,Lor Mai Kai,糯米鸡,Lo Mai Gai,354,646,4.2,1.7,30.6
+C10,新马华人小吃,Laksa,叻沙,咖喱叻沙|Curry Laksa,577,639,8.0,5.3,18.3
+C11,新马华人小吃,Ban Mian Dry,干捞板面,板面|Pan Mee,311,621,6.7,4.0,21.3
+C12,新马华人小吃,Steamed Chicken Noodle,鸡丝面,白鸡面|Chicken Noodle,367,600,10.8,3.3,17.4
+C13,新马华人小吃,Fried Hokkien Mee,福建炒虾面,福建面|Hokkien Prawn Mee,328,569,5.5,1.5,25.1
+C14,新马华人小吃,Char Siew Wanton Noodle,叉烧云吞面,云吞面|Wonton Mee,335,502,7.9,1.6,18.4
+C15,新马华人小吃,Dumpling You Mian,水饺油面汤,水饺面|Dumpling Noodle Soup,761,496,5.5,2.6,18.2
+M01,马来菜,Ayam Penyet,印尼炸鸡饭（压扁鸡）,Ayam Penyet|压扁鸡饭,425,849,8.9,9.0,21.7
+M02,马来菜,Nasi Kampung Goreng,乡村炒饭,Nasi Goreng Kampung|马来炒饭,405,798,7.1,7.1,24.6
+M03,马来菜,Nasi Lemak,椰浆饭,Nasi Lemak|椰浆饭套餐,395,785,9.2,9.0,17.7
+M04,马来菜,Ikan Penyet,印尼炸鱼饭（压扁鱼）,Ikan Penyet,274,765,7.8,7.0,22.2
+M05,马来菜,Nasi Ambang,安邦饭,Nasi Ambeng|爪哇拼盘饭,630,733,9.2,7.2,18.3
+M06,马来菜,Goreng Pisang,炸香蕉,Pisang Goreng|香蕉煎饼,415,733,0.4,5.6,30.9
+M07,马来菜,Tahu Goreng,炸豆腐（马来式）,Tahu Goreng|花生酱炸豆腐,402,690,10.3,9.9,8.8
+M08,马来菜,Mee Soto,苏多面,Mee Soto|鸡汤面,281,640,9.2,2.9,20.3
+M09,马来菜,Mee Bandung,万隆面,Mee Bandung Muar,466,622,7.5,5.2,18.1
+M10,马来菜,Mee Bakso,肉丸面（印尼式）,Mee Bakso|Bakso,435,611,5.7,2.2,25.9
+M11,马来菜,Lotong,椰汁蔬菜米糕,Lontong|Lotong,269,593,8.2,6.6,12.4
+M12,马来菜,Mee Siam,暹罗米粉,Mee Siam,566,590,4.9,2.7,24.3
+M13,马来菜,Kentang Ball with Rice Cube,土豆饼配米糕,Bergedil|Begedil|马铃薯球,424,490,5.4,3.9,15.1
+M14,马来菜,Soto Ayam,苏多鸡汤（配米糕）,Soto Ayam|马来鸡汤,693,481,6.2,1.5,19.1
+M15,马来菜,Mee Rebus,马来卤面,Mee Rebus|淋汁黄面,582,472,3.7,2.4,19.0
+I01,印度菜,Original Appam,原味阿帕姆煎饼,Appam|Hoppers,344,1042,2.9,5.4,47.1
+I02,印度菜,Egg Appam,鸡蛋阿帕姆煎饼,Egg Appam|Egg Hoppers,304,884,4.2,6.4,34.7
+I03,印度菜,Roti Prata,印度煎饼,Roti Canai|Roti Prata|印度飞饼,246,869,2.5,6.2,35.5
+I04,印度菜,Egg Prata with Chicken Curry,鸡蛋印度煎饼配咖喱鸡,Roti Telur|Egg Prata,477,782,7.7,7.1,23.1
+I05,印度菜,Boneless Mutton Biryani,羊肉香饭,Mutton Biryani|Nasi Briyani Kambing|印度羊肉饭,459,728,8.7,8.9,14.7
+I06,印度菜,Poori Set,印度炸饼套餐,Poori|Puri,474,715,6.6,6.8,21.0
+I07,印度菜,Masala Thosai,马萨拉薄饼,Masala Dosa|Thosai Masala,569,714,7.0,6.9,20.2
+I08,印度菜,Naan Set,馕饼套餐,Naan|印度烤饼,597,697,5.2,3.9,27.5
+I09,印度菜,Chapatti Set with Potato,印度薄饼配土豆,Chapati|Chapatti,336,695,6.0,6.1,21.8
+I10,印度菜,Putu Mayam,椰丝米线糕,Putu Mayam|Idiyappam,193,678,1.8,2.6,32.8
+I11,印度菜,Chapatti Set with Potato Masala,印度薄饼配马萨拉土豆,Chapati Masala,603,652,4.5,3.2,27.2
+I12,印度菜,Idli Set,印度蒸米糕套餐,Idli,389,639,6.1,6.5,17.4
+I13,印度菜,Egg Thosai,鸡蛋薄饼,Egg Dosa|Thosai Telur,325,623,7.5,5.7,17.0
+I14,印度菜,Vegetable Biryani,蔬菜香饭,Vegetable Biryani|素香饭,640,595,4.2,5.6,18.8
+I15,印度菜,Veg Set Meal (Biryani Rice),素食香饭套餐,Veg Set Meal|印度素食套餐,513,521,3.6,3.2,20.3

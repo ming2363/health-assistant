@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" fill="none">
+  <defs>
+    <linearGradient id="famBrand" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF6B66"/>
+      <stop offset="100%" stop-color="#D0312D"/>
+    </linearGradient>
+    <linearGradient id="famCoral" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFACA8"/>
+      <stop offset="100%" stop-color="#E54B46"/>
+    </linearGradient>
+    <linearGradient id="famBaseTop" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F4F4F7"/>
+    </linearGradient>
+    <linearGradient id="famBaseSide" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#E2E2E8"/>
+      <stop offset="50%" stop-color="#F2D5D4"/>
+      <stop offset="100%" stop-color="#DCDCE4"/>
+    </linearGradient>
+    <linearGradient id="famGlass" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#FFF5F5" stop-opacity="0.68"/>
+    </linearGradient>
+    <linearGradient id="famBorder" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF6B66" stop-opacity="0.55"/>
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#D0312D" stop-opacity="0.35"/>
+    </linearGradient>
+    <radialGradient id="famGlow" cx="50%" cy="52%" r="48%">
+      <stop offset="0%" stop-color="#FCE3E2" stop-opacity="0.82"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="famShadow" x="-25%" y="-25%" width="150%" height="160%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#D0312D" flood-opacity="0.13"/>
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#262626" flood-opacity="0.05"/>
+    </filter>
+  </defs>
+
+  <!-- 背景柔光 -->
+  <ellipse cx="160" cy="118" rx="136" ry="88" fill="url(#famGlow)"/>
+
+  <!-- 等轴测圆角底座 -->
+  <g filter="url(#famShadow)">
+    <path d="M 56 154 L 146 112 C 155 108 165 108 174 112 L 264 154 C 272 158 272 166 264 170 L 174 212 C 165 216 155 216 146 212 L 56 170 C 48 166 48 158 56 154 Z" fill="url(#famBaseSide)" transform="translate(0, 6)"/>
+    <path d="M 56 154 L 146 112 C 155 108 165 108 174 112 L 264 154 C 272 158 272 166 264 170 L 174 212 C 165 216 155 216 146 212 L 56 170 C 48 166 48 158 56 154 Z" fill="url(#famBaseTop)" stroke="#FFFFFF" stroke-width="1.5"/>
+    <path d="M 86 154 L 150 124 C 156 121 164 121 170 124 L 234 154 C 240 157 240 163 234 166 L 170 196 C 164 199 156 199 150 196 L 86 166 C 80 163 80 157 86 154 Z" fill="#FCE3E2" opacity="0.65"/>
+  </g>
+
+  <!-- 底座上的共享互联光环与弧线（连线） -->
+  <path d="M 96 156 C 126 176 194 176 224 156" stroke="url(#famBrand)" stroke-width="2.5" stroke-dasharray="5 5" stroke-linecap="round"/>
+  <path d="M 96 114 C 118 76 135 66 160 66 C 185 66 202 76 224 114" stroke="#D0312D" stroke-width="2" stroke-dasharray="4 5" stroke-linecap="round" opacity="0.6"/>
+
+  <!-- 中央上方悬浮的共享磨砂玻璃卡片 -->
+  <g filter="url(#famShadow)" transform="translate(106, 22)">
+    <rect x="0" y="3" width="108" height="72" rx="15" fill="#FCE3E2" opacity="0.72"/>
+    <rect x="0" y="0" width="108" height="72" rx="15" fill="url(#famGlass)" stroke="url(#famBorder)" stroke-width="1.5"/>
+    <!-- 共享爱心与双人健康曲线 -->
+    <path d="M 54 34 C 54 34 41 25 41 17.5 C 41 13.2 44.5 10.5 48.2 10.5 C 50.8 10.5 52.8 12 54 13.8 C 55.2 12 57.2 10.5 59.8 10.5 C 63.5 10.5 67 13.2 67 17.5 C 67 25 54 34 54 34 Z" fill="url(#famBrand)"/>
+    <path d="M 18 52 C 32 52 38 42 48 46 C 58 50 66 38 76 43 C 82 46 86 44 90 42" stroke="url(#famBrand)" stroke-width="2.5" stroke-linecap="round"/>
+    <rect x="28" y="59" width="52" height="4" rx="2" fill="#E6A9A7"/>
+  </g>
+
+  <!-- 左侧 3D 抽象人物剪影（品牌红渐变） -->
+  <g filter="url(#famShadow)" transform="translate(64, 88)">
+    <ellipse cx="30" cy="78" rx="22" ry="8" fill="#D0312D" opacity="0.16"/>
+    <!-- 身体3D厚度与主体 -->
+    <path d="M 8 66 C 8 49 17 40 32 40 C 47 40 56 49 56 66 C 56 71 52 75 46 75 L 18 75 C 12 75 8 71 8 66 Z" fill="#A8201C"/>
+    <path d="M 6 64 C 6 47 15 38 30 38 C 45 38 54 47 54 64 C 54 69 50 73 44 73 L 16 73 C 10 73 6 69 6 64 Z" fill="url(#famBrand)" stroke="#FF9E99" stroke-width="1"/>
+    <!-- 头部圆球 -->
+    <circle cx="31" cy="21" r="14" fill="#A8201C"/>
+    <circle cx="30" cy="20" r="14" fill="url(#famBrand)" stroke="#FFACA8" stroke-width="1"/>
+    <path d="M 22 14 A 9 9 0 0 1 31 10" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+  </g>
+
+  <!-- 右侧 3D 抽象人物剪影（珊瑚红/磨砂白双层质感） -->
+  <g filter="url(#famShadow)" transform="translate(196, 88)">
+    <ellipse cx="30" cy="78" rx="22" ry="8" fill="#D0312D" opacity="0.16"/>
+    <!-- 身体3D厚度与主体 -->
+    <path d="M 8 66 C 8 49 17 40 32 40 C 47 40 56 49 56 66 C 56 71 52 75 46 75 L 18 75 C 12 75 8 71 8 66 Z" fill="#D45753"/>
+    <path d="M 6 64 C 6 47 15 38 30 38 C 45 38 54 47 54 64 C 54 69 50 73 44 73 L 16 73 C 10 73 6 69 6 64 Z" fill="url(#famCoral)" stroke="#FFD0CE" stroke-width="1"/>
+    <!-- 头部圆球 -->
+    <circle cx="31" cy="21" r="14" fill="#D45753"/>
+    <circle cx="30" cy="20" r="14" fill="url(#famCoral)" stroke="#FFD0CE" stroke-width="1"/>
+    <path d="M 22 14 A 9 9 0 0 1 31 10" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.75"/>
+  </g>
+
+  <!-- 连线上的发光节点圆珠 -->
+  <circle cx="116" cy="84" r="4" fill="#FFFFFF" stroke="#D0312D" stroke-width="2"/>
+  <circle cx="204" cy="84" r="4" fill="#FFFFFF" stroke="#D0312D" stroke-width="2"/>
+  <circle cx="160" cy="171" r="5" fill="url(#famBrand)" stroke="#FFFFFF" stroke-width="1.5"/>
+</svg>

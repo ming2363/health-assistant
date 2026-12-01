@@ -1,0 +1,163 @@
+/* 移植自 ../toolbox/prototype/v2/health/meal.html 的 <style> */
+/* 顶部餐次与日期栏 */
+.meal-meta{display:grid;gap:12px}
+.meal-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px}
+.meal-bar label{font-size:15px;color:var(--label2);flex:none}
+.meal-bar input[type="date"]{border:0;outline:0;background:transparent;font-size:15px;font-weight:500;text-align:right;color:var(--label)}
+
+/* 拍照上传区 */
+.dropzone{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:200px;padding:24px 16px;border:1.5px dashed var(--sep);border-radius:14px;background:var(--bg);text-align:center;cursor:pointer;transition:border-color .2s,background .2s;position:relative;overflow:hidden}
+.dropzone.drag{border-color:var(--tint);background:color-mix(in srgb,var(--tint) 6%,var(--bg))}
+.dropzone svg{width:36px;height:36px;color:var(--tint)}
+.dropzone .dz-title{font-size:16px;font-weight:600}
+.dropzone .dz-sub{font-size:13px;color:var(--label2)}
+.dropzone .desktop-txt{display:none}
+.preview-box{position:relative;border-radius:12px;overflow:hidden;background:#1c1c1e;max-height:240px;display:flex;align-items:center;justify-content:center}
+.preview-box img{width:100%;max-height:240px;object-fit:cover;display:block}
+.preview-box .re-btn{position:absolute;right:10px;bottom:10px;background:rgba(28,28,30,.72);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;font-size:13px;font-weight:500;padding:6px 12px;border-radius:14px}
+
+/* 文字与语音输入 */
+.voice-box{padding:14px 16px;display:grid;gap:12px}
+.voice-box textarea{width:100%;min-height:110px;border:0;outline:0;background:transparent;font-size:16px;line-height:1.5;resize:none}
+.voice-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:10px;border-top:.5px solid var(--sep)}
+.hold-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 18px;border-radius:20px;background:var(--fill);font-size:15px;font-weight:600;user-select:none;-webkit-user-select:none;transition:background .15s,color .15s,transform .15s}
+.hold-btn svg{width:18px;height:18px;color:var(--tint)}
+.hold-btn.holding{background:var(--tint);color:#fff;transform:scale(.98)}
+.hold-btn.holding svg{color:#fff}
+
+/* 我的菜品选择列表 */
+.dish-search{padding:12px 16px;border-bottom:.5px solid var(--sep)}
+.dish-list{max-height:360px;overflow-y:auto}
+.dish-check{width:22px;height:22px;border-radius:11px;border:1.5px solid var(--label3);display:grid;place-items:center;flex:none;color:#fff;transition:background .15s,border-color .15s}
+.dish-check svg{width:13px;height:13px;opacity:0}
+.row.checked .dish-check{background:var(--tint);border-color:var(--tint)}
+.row.checked .dish-check svg{opacity:1}
+
+/* 结果清单 */
+.res-item{display:flex;align-items:center;gap:10px;padding:12px 16px;position:relative;background:var(--bg2)}
+.res-item+.res-item::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.res-item .info{flex:1;min-width:0}
+.res-item .name-line{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.res-item .name{font-size:16px;font-weight:500}
+.res-item .src{font-size:12px;color:var(--label2)}
+.res-item .src.hit{color:var(--tint);font-weight:500}
+.res-item .macro-sub{font-size:12px;color:var(--label2);margin-top:2px}
+.gram-box{display:flex;align-items:center;gap:3px;background:var(--fill);border-radius:8px;padding:0 7px;height:34px;flex:none}
+.gram-box input{width:46px;border:0;outline:0;background:transparent;font-size:15px;font-weight:600;text-align:right}
+.gram-box span{font-size:12px;color:var(--label2)}
+.res-kcal{width:68px;text-align:right;font-size:15px;font-weight:600;flex:none;white-space:nowrap}
+.res-kcal small{font-size:12px;font-weight:400;color:var(--label2);margin-left:2px}
+.sec-h{flex-wrap:wrap}
+.sec-h h2,.sec-h .link{flex:none;white-space:nowrap}
+.del-btn{width:28px;height:28px;border-radius:14px;display:grid;place-items:center;color:var(--label2);flex:none}
+.del-btn:hover{background:var(--fill);color:var(--red)}
+.del-btn svg{width:16px;height:16px}
+
+/* 结果底部汇总 */
+.res-foot{padding:16px;border-top:.5px solid var(--sep);background:var(--bg2);display:grid;gap:14px}
+.tot-row{display:flex;align-items:baseline;justify-content:space-between}
+.tot-row .tot-kcal{font-size:24px;font-weight:700}
+.tot-row .tot-kcal small{font-size:13px;font-weight:500;color:var(--label2);margin-left:3px}
+.tot-macros{display:flex;gap:16px;font-size:13px;color:var(--label2)}
+.tot-macros b{color:var(--label);font-weight:600;margin-left:3px}
+
+/* 状态框（空状态 / 识别中 / 异常） */
+.state-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:4px}
+
+.spin{animation:rot 1s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+
+.navbar .nb-back{visibility:visible}
+@media (min-width:768px){
+  .dropzone .mobile-txt{display:none}
+  .dropzone .desktop-txt{display:inline}
+}
+@media (min-width:1024px){
+  .meal-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+}
+.res-item .name{width:auto;max-width:100%;border:0;outline:0;background:transparent;padding:0;font-size:16px;font-weight:500;color:var(--label)}
+
+/* 识别视图：左栏照片 + 阶段进度，右栏食物卡片 + 底部栏 */
+.recog-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
+.photo-strip{display:flex;gap:10px;overflow-x:auto;padding:2px}
+.photo-thumb{position:relative;flex:none;width:104px;height:104px;border-radius:12px;overflow:hidden;background:#1c1c1e}
+.photo-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.photo-thumb.scanning::after{content:"";position:absolute;left:0;right:0;top:-40%;height:40%;background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.45),rgba(255,255,255,0));animation:scan 1.6s linear infinite}
+@keyframes scan{to{top:110%}}
+@media (prefers-reduced-motion:reduce){.photo-thumb.scanning::after{animation:none;display:none}}
+.photo-del{position:absolute;right:6px;top:6px;width:24px;height:24px;border-radius:12px;background:rgba(28,28,30,.7);color:#fff;display:grid;place-items:center}
+.photo-del svg,.photo-add svg{width:14px;height:14px}
+.photo-add{flex:none;width:104px;height:104px;border-radius:12px;border:1.5px dashed var(--sep);background:var(--bg);color:var(--label2);display:grid;place-items:center}
+.photo-add svg{width:24px;height:24px}
+
+.stage-panel{overflow:visible}
+.stage-summary{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;padding:0 16px;font-size:15px;font-weight:600}
+.stage-summary .chev{transition:transform .2s}
+.stage-list{padding:0 16px 12px;display:grid;gap:12px}
+.stage-list.collapsed{display:none}
+.stage-row+.stage-row{border-top:.5px solid var(--sep);padding-top:12px}
+.stage-line{display:flex;align-items:center;gap:10px}
+.stage-dot{width:20px;height:20px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--fill);color:#fff}
+.stage-dot.run{background:transparent;color:var(--tint)}
+.stage-dot.done{background:var(--green)}
+.stage-dot svg{width:12px;height:12px}
+.stage-dot .spin{width:18px;height:18px}
+.stage-name{font-size:15px;font-weight:500;flex:1}
+.stage-ms{font-size:13px;color:var(--label2)}
+.stage-thought{margin:6px 0 0 30px;font-size:14px;color:var(--label2);line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.caret{display:inline-block;width:2px;height:14px;background:var(--label2);margin-left:2px;vertical-align:-2px;animation:blink 1s steps(2) infinite}
+.caret.hide{display:none}
+@keyframes blink{to{opacity:0}}
+.stage-refs{margin:6px 0 0 30px;font-size:13px;color:var(--label2);display:grid;gap:2px}
+.stage-refs div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.fcards{display:grid;gap:12px}
+.fcard{background:var(--bg2);border-radius:var(--r-lg);padding:14px 16px 10px;opacity:0;animation:cardIn .3s ease-out forwards;transition:background .3s}
+@keyframes cardIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.fcard{animation:none;opacity:1}}
+.fcard.flash{animation:flashBg .6s ease-out}
+@keyframes flashBg{0%{background:color-mix(in srgb,var(--tint) 14%,var(--bg2))}100%{background:var(--bg2)}}
+.fcard-head{display:flex;align-items:center;gap:8px;min-width:0}
+.fname{font-size:16px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ftag{flex:none;font-size:12px;color:var(--label2);background:var(--fill);border-radius:6px;padding:2px 6px;max-width:50%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fcard-head .del-btn{margin-left:auto}
+.fcard-body{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+.gram-step{display:inline-flex;align-items:center;gap:2px;background:var(--fill);border-radius:10px;height:36px;padding:0 4px;flex:none;touch-action:manipulation}
+.gram-step button{width:30px;height:28px;border-radius:7px;font-size:18px;font-weight:600;color:var(--label);user-select:none;-webkit-user-select:none}
+.gram-step button:active{background:var(--press)}
+.gram-step input{width:48px;border:0;outline:0;background:transparent;font-size:15px;font-weight:600;text-align:right}
+.gram-step span{font-size:12px;color:var(--label2);margin-right:4px}
+.fportions{display:flex;flex-wrap:wrap;gap:6px;flex:1;min-width:0}
+.fportions button{height:30px;padding:0 10px;border-radius:15px;background:var(--fill);font-size:13px;color:var(--label);white-space:nowrap}
+.fportions button.on{background:var(--tint);color:#fff}
+.fkcal{margin-left:auto;font-size:20px;font-weight:700;white-space:nowrap}
+.fkcal small{font-size:12px;font-weight:500;color:var(--label2);margin-left:2px}
+.fcard-more{font-size:13px;color:var(--tint);padding:6px 0 2px}
+.fcard-detail{font-size:13px;color:var(--label2);line-height:1.6;padding:4px 0 6px;display:grid;gap:2px;word-break:break-word}
+.fcard-add{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;border-radius:12px;border:1.5px dashed var(--sep);color:var(--tint);font-size:15px;font-weight:500;background:transparent}
+.fcard-add svg{width:16px;height:16px}
+
+.recog-bar{position:sticky;bottom:76px;z-index:15;background:var(--bg2);border-radius:var(--r-lg);padding:14px 16px;display:grid;gap:10px;box-shadow:0 6px 24px rgba(0,0,0,.08)}
+.rb-total{display:flex;align-items:baseline;justify-content:space-between}
+.rb-total>span:first-child{font-size:15px;font-weight:600}
+.rb-kcal{font-size:26px;font-weight:700}
+.rb-kcal small{font-size:13px;font-weight:500;color:var(--label2);margin-left:3px}
+.rb-macros{display:flex;gap:16px;font-size:13px;color:var(--label2)}
+.rb-macros b{color:var(--label);font-weight:600;margin-left:3px}
+
+/* 添加食物面板 */
+.af-head{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 16px;font-weight:600;border-bottom:.5px solid var(--sep)}
+.af-portions{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px 0}
+.af-portions button{height:30px;padding:0 12px;border-radius:15px;background:var(--fill);font-size:13px}
+.af-portions button.on{background:var(--tint);color:#fff}
+.af-kcal{padding:10px 16px;font-size:15px;color:var(--label2)}
+.group>.btn-block{margin:0 16px 16px;width:calc(100% - 32px)}
+
+@media (min-width:1024px){
+  .recog-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+  .photo-thumb,.photo-add{width:120px;height:120px}
+  .recog-bar{bottom:16px}
+  .stage-summary{pointer-events:none}
+  .stage-summary .chev{display:none}
+  .stage-list.collapsed{display:grid}
+}

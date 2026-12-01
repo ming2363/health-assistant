@@ -1,0 +1,114 @@
+/* 移植自 ../toolbox/prototype/v2/health/index.html 的 <style> */
+/* 能量概览 */
+.energy{display:flex;gap:20px;align-items:center;padding:18px}
+.ring{position:relative;width:132px;height:132px;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:12;stroke-linecap:round}
+.ring .fg{transition:stroke-dashoffset 1s var(--ease)}
+.ring .c{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring .c b{font-size:30px;font-weight:700;line-height:1}
+.ring .c span{font-size:12px;color:var(--label2)}
+.ring .c b{margin:3px 0 2px}
+.macros{flex:1;min-width:0;display:grid;gap:12px}
+.macro .k{display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px}
+.macro .k span:last-child{color:var(--label2)}
+.energy-foot{display:flex;border-top:.5px solid var(--sep)}
+.energy-foot div{flex:1;padding:10px 18px;font-size:13px;color:var(--label2)}
+.energy-foot b{display:block;font-size:17px;color:var(--label);font-weight:600}
+.energy-foot div+div{border-left:.5px solid var(--sep)}
+
+/* 身体指标条 */
+.metrics{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(128px,1fr);overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.metrics::-webkit-scrollbar{display:none}
+.metric{padding:14px 16px;scroll-snap-align:start;text-align:left;position:relative}
+.metric+.metric::before{content:"";position:absolute;left:0;top:14px;bottom:14px;border-left:.5px solid var(--sep)}
+.metric:active{background:var(--press)}
+.metric .k{font-size:13px;font-weight:600}
+.metric .v{font-size:24px;font-weight:700;margin-top:6px;line-height:1.1;white-space:nowrap}
+.metric .v small{font-size:13px;font-weight:500;color:var(--label2);margin-left:2px}
+.metric .s{font-size:12px;color:var(--label2);margin-top:3px;white-space:nowrap}
+
+/* 餐次 */
+.meal .time{width:40px;flex:none;font-size:13px;color:var(--label2)}
+.meal .kcal{font-size:16px;font-weight:600}
+.meal .chev{transition:transform .25s}
+.meal-item.open .meal .chev{transform:rotate(90deg)}
+.foods{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s var(--ease)}
+.meal-item.open .foods{grid-template-rows:1fr}
+.foods>div{overflow:hidden}
+.food{display:flex;justify-content:space-between;gap:12px;padding:6px 16px 6px 120px;font-size:14px}
+.food:last-child{padding-bottom:14px}
+.food .from{color:var(--label2);font-size:12px;margin-left:6px}
+.food-rec{padding-top:12px;font-size:12px}
+.meal-item+.meal-item{border-top:.5px solid var(--sep);margin-left:16px}
+.meal-item+.meal-item .meal{margin-left:-16px}
+
+/* 建议 */
+.advice{counter-reset:a}
+.advice li{list-style:none;display:flex;gap:12px;padding:14px 16px;position:relative}
+.advice li+li::before{content:"";position:absolute;top:0;left:48px;right:0;border-top:.5px solid var(--sep)}
+.advice li::after{counter-increment:a;content:counter(a);order:-1;width:22px;height:22px;border-radius:11px;background:var(--fill);font-size:13px;font-weight:600;display:grid;place-items:center;flex:none;margin-top:1px}
+.advice b{display:block;font-size:15px;font-weight:600}
+.advice p{font-size:14px;color:var(--label2);margin-top:2px}
+.gen{display:flex;align-items:center;justify-content:space-between;padding:6px 16px 10px;font-size:12px;color:var(--label2)}
+.gen button{color:var(--tint);font-size:13px}
+
+/* 喝水 */
+.water .head{display:flex;align-items:baseline;justify-content:space-between}
+.water .head b{font-size:15px;color:var(--blue)}
+.water .bar{height:8px;border-radius:4px;margin:12px 0 14px}
+.water .ops{display:flex;gap:8px;align-items:center}
+
+@media (min-width:1024px){
+  .metrics{grid-auto-flow:row;grid-template-columns:repeat(5,1fr);overflow:visible}
+}
+@media (max-width:767px){
+  .energy{gap:16px;padding:16px}
+  .ring{width:116px;height:116px}
+  .food{padding-left:108px}
+}
+
+/* 问答入口 */
+.ask-hero{margin-bottom:20px;position:relative}
+.ask-hero .ask-box{height:48px}
+.ask-hero .ask-box .btn{height:38px;padding:0 16px}
+.ask-hero .hot-q{display:none}
+.hot-q a{color:var(--label)}
+.hot-q a:hover{color:var(--brand)}
+@media (min-width:1024px){
+  .ask-hero{padding-top:6px;padding-bottom:8px}
+  .ask-hero::after{content:"";position:absolute;right:28px;top:-14px;width:300px;height:136px;background:url(/health/illus/home-hero.svg) right center/contain no-repeat;opacity:.6;pointer-events:none;z-index:0}
+  .ask-hero>*{position:relative;z-index:1}
+  .ask-hero .ask-box{height:56px;max-width:720px}
+  .ask-hero .ask-box .btn{height:44px;padding:0 22px}
+  .ask-hero .hot-q{display:flex;margin-top:14px;max-width:720px}
+}
+.me-btn{width:32px;height:32px;border-radius:50%;background:var(--soft);color:var(--brand);font-size:14px;font-weight:600;display:grid;place-items:center}
+
+/* 目标进度 */
+.goal{padding:16px 16px 14px}
+.goal-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.goal-top img{flex:1;min-width:0;max-width:240px;height:96px;object-fit:contain}
+.gv{display:flex;flex-direction:column;align-items:center;flex:none;min-width:72px}
+.gv b{font-size:34px;font-weight:800;line-height:1.05;color:#5F5F5F}
+.gv span{font-size:13px;color:var(--label2);margin-top:4px}
+.gv.tgt b,.gv.tgt span{color:var(--brand)}
+.goal-foot{display:flex;align-items:center;gap:10px;margin-top:10px}
+.goal-pill{flex:1;min-width:0;display:flex;align-items:center;gap:12px;height:44px;padding:0 14px;border-radius:22px;background:var(--soft)}
+.goal-track{flex:0 0 38%;height:8px;border-radius:4px;background:#fff;overflow:hidden}
+.goal-track i{display:block;height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,#FF8A84,var(--brand));transition:width .9s var(--ease)}
+.goal-pill span{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.goal-edit{width:44px;height:44px;border-radius:50%;background:var(--fill);color:var(--label);display:grid;place-items:center;flex:none}
+.goal-edit svg{width:20px;height:20px}
+.goal-calc{padding:12px 16px 0;font-size:14px;color:var(--label2)}
+.goal-calc b{color:var(--label)}
+@media (max-width:767px){
+  .gv b{font-size:30px}.goal-top img{height:84px}
+  .goal-pill{flex-direction:column-reverse;align-items:stretch;justify-content:center;gap:7px;height:auto;padding:10px 14px;border-radius:16px}
+  .goal-track{flex:none;width:100%}
+  .goal-edit{align-self:stretch;height:auto;border-radius:16px}
+}
+
+/* 建议加载骨架 */
+.sk{height:12px;border-radius:6px;background:var(--fill);margin:14px 16px 0}
+.sk.w60{width:60%}.sk.w90{width:90%}.sk:last-child{margin-bottom:16px}

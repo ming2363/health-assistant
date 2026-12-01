@@ -1,0 +1,32 @@
+/* 移植自 ../toolbox/prototype/v2/health/checkup.html 的 <style> */
+.ck-cols{display:grid;gap:20px}
+.rep.on{background:var(--soft)}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{font-size:12px;font-weight:500;color:var(--label2);text-align:left;padding:10px 16px;border-bottom:.5px solid var(--sep);white-space:nowrap}
+.tbl td{padding:11px 16px;border-bottom:.5px solid var(--sep);white-space:nowrap}
+.tbl tr:last-child td{border-bottom:0}
+.tbl .abn{color:var(--brand);font-weight:600}
+.tbl .ref,.tbl .chg{color:var(--label2)}
+.tbl .cat td{font-size:13px;font-weight:600;color:var(--label2);padding:8px 16px 4px;background:var(--bg);border-bottom:0}
+.cat-h{font-size:13px;font-weight:600;color:var(--label2);padding:12px 16px 4px;background:var(--bg)}
+.sum{padding:14px 16px;font-size:14px}
+.sum b{color:var(--brand)}
+.empty{text-align:center;padding:24px 16px;display:grid;justify-items:center;gap:4px}
+.empty img{width:220px}
+.empty p{color:var(--label2);margin:8px 0 10px}
+.loading{display:flex;align-items:center;gap:10px;padding:18px 16px;color:var(--label2)}
+.spin{width:18px;height:18px;border-radius:50%;border:2px solid var(--fill);border-top-color:var(--brand);animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.mlist .row .val.abn{color:var(--brand);font-weight:600}
+.more-btn{width:32px;height:32px;border-radius:16px;display:grid;place-items:center;color:var(--label2);flex:none}
+.ck-sec{position:relative}
+.ck-sec .sec-h{padding-right:40px}
+.ck-sec .more-btn{position:absolute;right:0;top:0}
+.more-btn:hover{background:var(--fill)}
+.more-btn svg{width:20px;height:20px}
+.sec-h{flex-wrap:wrap}
+.sec-h h2,.sec-h .meta,.sec-h .link,.sec-h .more-btn{flex:none;white-space:nowrap}
+.err-text{color:var(--red);font-size:14px;text-align:center;padding:8px}
+@media (max-width:767px){.tbl{display:none}}
+@media (min-width:768px){.mlist,.cat-h{display:none}}
+@media (min-width:1024px){.ck-cols{grid-template-columns:320px minmax(0,1fr);align-items:start}}

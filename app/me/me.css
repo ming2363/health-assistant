@@ -1,0 +1,17 @@
+/* 顶部个人信息卡 */
+.profile-card{display:flex;align-items:center;gap:16px;padding:18px 16px}
+.avatar{width:60px;height:60px;border-radius:30px;background:color-mix(in srgb,var(--tint) 14%,transparent);color:var(--tint);display:grid;place-items:center;font-size:24px;font-weight:700;flex:none}
+.profile-info{flex:1;min-width:0}
+.profile-info h2{font-size:20px;font-weight:700}
+.profile-info p{font-size:13px;color:var(--label2);margin-top:3px}
+
+/* 每日目标自动/手动标志 */
+.mode-tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;background:var(--fill);color:var(--label2);margin-left:6px}
+.mode-tag.auto{background:color-mix(in srgb,var(--green) 14%,transparent);color:var(--green)}
+.budget-input{width:96px;border:0;outline:0;background:var(--fill);border-radius:8px;padding:6px 10px;font-size:16px;font-weight:600;text-align:right}
+.budget-input[readonly]{background:transparent;padding-right:0}
+
+/* 电脑端双列布局 */
+@media (min-width:1024px){
+  .me-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start;max-width:1080px}
+}

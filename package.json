@@ -1,0 +1,38 @@
+{
+  "name": "health-assistant",
+  "private": true,
+  "browserslist": [
+    "chrome >= 100",
+    "edge >= 100",
+    "firefox >= 100",
+    "safari >= 15",
+    "ios_saf >= 15"
+  ],
+  "type": "module",
+  "scripts": {
+    "dev": "next dev -p 3001",
+    "build": "next build",
+    "start": "next start -p 3001",
+    "migrate": "node --env-file=.env scripts/migrate.mjs",
+    "migrate:test": "node --env-file=.env.test scripts/migrate.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "foodlib:import": "node --env-file=.env scripts/foodlib-import.mjs"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0",
+    "mysql2": "^3.24.4",
+    "next": "16.3.6",
+    "pdfjs-dist": "^6.5.438",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "zod": "4.6.5"
+  },
+  "devDependencies": {
+    "@types/node": "^24.13.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "5.9.2",
+    "vitest": "3.2.4"
+  }
+}

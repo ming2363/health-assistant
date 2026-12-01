@@ -1,0 +1,159 @@
+CREATE TABLE profiles (
+  user_id BIGINT UNSIGNED PRIMARY KEY,
+  sex ENUM('male','female') NOT NULL,
+  birthday DATE NOT NULL,
+  height_cm DECIMAL(5,1) NOT NULL,
+  activity_level DECIMAL(4,3) NOT NULL,
+  kcal_budget_override INT NULL,
+  water_goal_override INT NULL,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+CREATE TABLE goals (
+  user_id BIGINT UNSIGNED PRIMARY KEY,
+  start_date DATE NOT NULL,
+  start_weight DECIMAL(5,1) NOT NULL,
+  target_weight DECIMAL(5,1) NOT NULL,
+  plan_days INT UNSIGNED NOT NULL,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+CREATE TABLE weights (
+  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  user_id BIGINT UNSIGNED NOT NULL,
+  date DATE NOT NULL,
+  weight_kg DECIMAL(5,1) NOT NULL,
+  source ENUM('manual','import') NOT NULL DEFAULT 'manual',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_user_date (user_id, date)
+);
+
+CREATE TABLE water_logs (
+  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  user_id BIGINT UNSIGNED NOT NULL,
+  date DATE NOT NULL,
+  ml INT UNSIGNED NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_user_date (user_id, date)
+);
+
+CREATE TABLE dishes (
+  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  user_id BIGINT UNSIGNED NOT NULL,
+  name VARCHAR(32) NOT NULL,
+  portion_grams INT UNSIGNED NOT NULL,
+  kcal_per100g DECIMAL(6,1) NOT NULL,
+  protein_per100g DECIMAL(5,1) NOT NULL DEFAULT 0,
+  carb_per100g DECIMAL(5,1) NOT NULL DEFAULT 0,
+  fat_per100g DECIMAL(5,1) NOT NULL DEFAULT 0,
+  source ENUM('photo','auto') NOT NULL,
+  use_count INT UNSIGNED NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_user_name (user_id, name)
+);
+
+CREATE TABLE dish_images (
+  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  dish_id BIGINT UNSIGNED NOT NULL,
+  user_id BIGINT UNSIGNED NOT NULL,
+  image_path VARCHAR(255) NOT NULL,
+  embedding JSON NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_user (user_id),
+  KEY idx_dish (dish_id)
+);
+
+CREATE TABLE meals (
+  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  user_id BIGINT UNSIGNED NOT NULL,
+  date DATE NOT NULL,
+  meal_type ENUM('breakfast','lunch','dinner','snack') NOT NULL,
+  photo_path VARCHAR(255) NULL,
+  photo_embedding JSON NULL,
+  input_text VARCHAR(500) NULL,
+  status ENUM('recognizing','pending_confirm','failed','saved') NOT NULL,
+  fail_reason VARCHAR(32) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  KEY idx_user_date (user_id, date)
+);
+
+CREATE TABLE meal_items (
+  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  meal_id BIGINT UNSIGNED NOT NULL,
+  name VARCHAR(32) NOT NULL,
+  grams INT UNSIGNED NOT NULL,
+  kcal_per100g DECIMAL(6,1) NOT NULL,
+  protein_per100g DECIMAL(5,1) NOT NULL DEFAULT 0,
+  carb_per100g DECIMAL(5,1) NOT NULL DEFAULT 0,
+  fat_per100g DECIMAL(5,1) NOT NULL DEFAULT 0,
+  source ENUM('ai','dish','manual') NOT NULL,
+  dish_id BIGINT UNSIGNED NULL,
+  edited TINYINT(1) NOT NULL DEFAULT 0,
+  KEY idx_meal (meal_id)
+);
+
+CREATE TABLE body_compositions (
+  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  user_id BIGINT UNSIGNED NOT NULL,
+  date DATE NOT NULL,
+  measured_at DATETIME NOT NULL,
+  data JSON NOT NULL,
+  source ENUM('import','manual') NOT NULL DEFAULT 'import',
+  image_path VARCHAR(255) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_user_date (user_id, date)
+);
+
+CREATE TABLE sleeps (
+  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  user_id BIGINT UNSIGNED NOT NULL,
+  date DATE NOT NULL,
+  total_min INT UNSIGNED NOT NULL,
+  data JSON NOT NULL,
+  source ENUM('import','manual') NOT NULL DEFAULT 'import',
+  image_path VARCHAR(255) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_user_date (user_id, date)
+);
+
+CREATE TABLE activities (
+  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  user_id BIGINT UNSIGNED NOT NULL,
+  date DATE NOT NULL,
+  data JSON NOT NULL,
+  source ENUM('import','manual') NOT NULL DEFAULT 'import',
+  image_path VARCHAR(255) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_user_date (user_id, date)
+);
+
+CREATE TABLE advice_cache (
+  user_id BIGINT UNSIGNED NOT NULL,
+  date DATE NOT NULL,
+  content JSON NOT NULL,
+  generated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, date)
+);
+
+CREATE TABLE chat_sessions (
+  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  user_id BIGINT UNSIGNED NOT NULL,
+  title VARCHAR(64) NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  KEY idx_user (user_id, updated_at)
+);
+
+CREATE TABLE chat_messages (
+  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  session_id BIGINT UNSIGNED NOT NULL,
+  role ENUM('user','assistant') NOT NULL,
+  content TEXT NOT NULL,
+  steps JSON NULL,
+  data_refs JSON NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_session (session_id)
+);

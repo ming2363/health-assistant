@@ -1,0 +1,61 @@
+.navbar .nb-back{visibility:visible}
+
+/* 顶部步骤进度条 */
+.wiz-prog{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.wiz-prog .bar{flex:1;height:6px;border-radius:3px}
+.wiz-prog .step-txt{font-size:13px;font-weight:600;color:var(--label2);white-space:nowrap}
+
+/* 一屏一问主体 */
+.wiz-card{padding:24px 20px;display:grid;gap:22px}
+.wiz-head .step-k{font-size:13px;font-weight:600;color:var(--tint)}
+.wiz-head h2{font-size:26px;font-weight:700;line-height:1.2;margin-top:4px}
+.wiz-head p{font-size:14px;color:var(--label2);margin-top:6px}
+
+/* 选项行 */
+.opt-list{display:grid;gap:10px}
+.opt-btn{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 16px;border-radius:14px;background:var(--bg);border:1.5px solid transparent;text-align:left;width:100%;transition:border-color .15s,background .15s}
+.opt-btn .t{font-size:16px;font-weight:600;display:block}
+.opt-btn .s{font-size:13px;color:var(--label2);display:block;margin-top:2px}
+.opt-btn .chk{width:22px;height:22px;border-radius:11px;border:1.5px solid var(--label3);display:grid;place-items:center;color:#fff;flex:none}
+.opt-btn .chk svg{width:13px;height:13px;opacity:0}
+.opt-btn.on{border-color:var(--tint);background:color-mix(in srgb,var(--tint) 7%,var(--bg2))}
+.opt-btn.on .chk{background:var(--tint);border-color:var(--tint)}
+.opt-btn.on .chk svg{opacity:1}
+
+/* 大号数值输入区 */
+.big-input-box{display:flex;flex-direction:column;align-items:center;gap:12px;padding:22px 16px;background:var(--bg);border-radius:14px}
+.big-input-line{display:flex;align-items:baseline;justify-content:center;gap:3px}
+/* 数字右对齐、按内容宽度，单位紧跟数字 */
+.big-input-line input{border:0;outline:0;background:transparent;font-size:40px;font-weight:700;text-align:right;color:var(--label)}
+/* 固定 4 位宽、右对齐：数字位数不同时单位都紧贴数字 */
+.big-input-line input:not([type="date"]){width:4ch}
+/* 去掉数字输入框的上下箭头，单位才能紧贴数字 */
+.big-input-line input::-webkit-outer-spin-button,.big-input-line input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.big-input-line input[type="number"]{-moz-appearance:textfield;appearance:textfield}
+.big-input-line input[type="date"]{width:auto;font-size:24px}
+.big-input-line .u{font-size:17px;font-weight:600;color:var(--label2)}
+.big-sub{font-size:14px;color:var(--label2)}
+.quick-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+
+.wiz-foot{display:flex;gap:10px;padding-top:4px}
+
+/* 结果页 */
+.res-hero{padding:22px 20px;text-align:center;border-bottom:.5px solid var(--sep)}
+.res-hero .k{font-size:13px;font-weight:600;color:var(--label2)}
+.res-hero .v{font-size:44px;font-weight:700;color:var(--tint);line-height:1.1;margin-top:4px}
+.res-hero .v small{font-size:16px;font-weight:600;color:var(--label2);margin-left:4px}
+.res-hero .s{font-size:13px;color:var(--label2);margin-top:6px}
+
+.calc-grid{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:.5px solid var(--sep)}
+.calc-cell{padding:14px 12px;text-align:center;position:relative}
+.calc-cell+.calc-cell::before{content:"";position:absolute;left:0;top:12px;bottom:12px;border-left:.5px solid var(--sep)}
+.calc-cell .k{font-size:12px;color:var(--label2)}
+.calc-cell .v{font-size:18px;font-weight:700;margin-top:3px}
+.calc-cell .v small{font-size:12px;font-weight:500;color:var(--label2);margin-left:2px}
+
+/* 电脑端：左引导问答，右档案总览与实时测算预览 */
+.side-overview{display:none}
+@media (min-width:1024px){
+  .ob-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:24px;align-items:start}
+  .side-overview{display:grid;gap:18px}
+}

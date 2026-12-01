@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" fill="none">
+  <defs>
+    <linearGradient id="chkBrand" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF6B66"/>
+      <stop offset="100%" stop-color="#D0312D"/>
+    </linearGradient>
+    <linearGradient id="chkCoral" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF9E99"/>
+      <stop offset="100%" stop-color="#E54B46"/>
+    </linearGradient>
+    <linearGradient id="chkBaseTop" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F4F4F7"/>
+    </linearGradient>
+    <linearGradient id="chkBaseSide" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#E2E2E8"/>
+      <stop offset="50%" stop-color="#F2D5D4"/>
+      <stop offset="100%" stop-color="#DCDCE4"/>
+    </linearGradient>
+    <linearGradient id="chkGlass" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#FFF6F6" stop-opacity="0.66"/>
+    </linearGradient>
+    <linearGradient id="chkLens" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.78"/>
+      <stop offset="100%" stop-color="#FCE3E2" stop-opacity="0.45"/>
+    </linearGradient>
+    <linearGradient id="chkBorder" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF6B66" stop-opacity="0.55"/>
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#D0312D" stop-opacity="0.35"/>
+    </linearGradient>
+    <radialGradient id="chkGlow" cx="50%" cy="52%" r="48%">
+      <stop offset="0%" stop-color="#FCE3E2" stop-opacity="0.82"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="chkShadow" x="-25%" y="-25%" width="150%" height="160%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#D0312D" flood-opacity="0.13"/>
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#262626" flood-opacity="0.05"/>
+    </filter>
+  </defs>
+
+  <!-- 背景柔光 -->
+  <ellipse cx="160" cy="118" rx="136" ry="88" fill="url(#chkGlow)"/>
+
+  <!-- 等轴测圆角底座 -->
+  <g filter="url(#chkShadow)">
+    <path d="M 60 154 L 146 114 C 155 110 165 110 174 114 L 260 154 C 268 158 268 166 260 170 L 174 210 C 165 214 155 214 146 210 L 60 170 C 52 166 52 158 60 154 Z" fill="url(#chkBaseSide)" transform="translate(0, 6)"/>
+    <path d="M 60 154 L 146 114 C 155 110 165 110 174 114 L 260 154 C 268 158 268 166 260 170 L 174 210 C 165 214 155 214 146 210 L 60 170 C 52 166 52 158 60 154 Z" fill="url(#chkBaseTop)" stroke="#FFFFFF" stroke-width="1.5"/>
+    <path d="M 88 154 L 150 125 C 156 122 164 122 170 125 L 232 154 C 238 157 238 163 232 166 L 170 195 C 164 198 156 198 150 195 L 88 166 C 82 163 82 157 88 154 Z" fill="#FCE3E2" opacity="0.65"/>
+  </g>
+
+  <!-- 立式磨砂玻璃体检报告单（抽象线条） -->
+  <g filter="url(#chkShadow)" transform="translate(74, 26) skewY(-8)">
+    <!-- 报告单厚度 -->
+    <rect x="-4" y="4" width="112" height="136" rx="16" fill="#FCE3E2" opacity="0.8"/>
+    <!-- 报告单主体 -->
+    <rect x="0" y="0" width="112" height="136" rx="16" fill="url(#chkGlass)" stroke="url(#chkBorder)" stroke-width="1.5"/>
+    <!-- 顶部红色抽象标头栏 -->
+    <rect x="14" y="14" width="84" height="20" rx="7" fill="url(#chkBrand)"/>
+    <circle cx="26" cy="24" r="4.5" fill="#FFFFFF" opacity="0.9"/>
+    <rect x="36" y="21.5" width="44" height="5" rx="2.5" fill="#FFFFFF" opacity="0.9"/>
+
+    <!-- 体检项目抽象行 1 -->
+    <circle cx="22" cy="52" r="4" fill="#D0312D"/>
+    <rect x="32" y="49.5" width="42" height="5" rx="2.5" fill="#D0312D" opacity="0.75"/>
+    <rect x="80" y="49.5" width="16" height="5" rx="2.5" fill="#FAD1CF"/>
+
+    <!-- 体检项目抽象行 2 -->
+    <circle cx="22" cy="72" r="4" fill="#FF6B66"/>
+    <rect x="32" y="69.5" width="34" height="5" rx="2.5" fill="#E06662" opacity="0.8"/>
+    <rect x="80" y="69.5" width="16" height="5" rx="2.5" fill="#FAD1CF"/>
+
+    <!-- 体检项目抽象行 3 -->
+    <circle cx="22" cy="92" r="4" fill="#FF9E99"/>
+    <rect x="32" y="89.5" width="46" height="5" rx="2.5" fill="#E58D8A" opacity="0.8"/>
+    <rect x="80" y="89.5" width="16" height="5" rx="2.5" fill="#FAD1CF"/>
+
+    <!-- 底部综合进度槽 -->
+    <rect x="16" y="112" width="80" height="8" rx="4" fill="#FCE3E2"/>
+    <rect x="16" y="112" width="58" height="8" rx="4" fill="url(#chkBrand)"/>
+  </g>
+
+  <!-- 右侧三根 3D 立体指标柱 -->
+  <g filter="url(#chkShadow)">
+    <!-- 柱 1（浅粉短柱） -->
+    <rect x="196" y="112" width="16" height="44" rx="6" transform="skewY(8) translate(0,-28)" fill="#FAD1CF" stroke="#FFFFFF" stroke-width="1"/>
+    <!-- 柱 2（珊瑚红中柱） -->
+    <rect x="218" y="92" width="16" height="64" rx="6" transform="skewY(8) translate(0,-28)" fill="url(#chkCoral)" stroke="#FFACA8" stroke-width="1"/>
+    <!-- 柱 3（品牌红高柱） -->
+    <rect x="240" y="70" width="16" height="86" rx="6" transform="skewY(8) translate(0,-28)" fill="url(#chkBrand)" stroke="#FF9E99" stroke-width="1"/>
+  </g>
+
+  <!-- 前景悬浮 3D 放大镜 -->
+  <g filter="url(#chkShadow)" transform="translate(126, 78)">
+    <!-- 放大镜手柄3D厚度与主体 -->
+    <path d="M 59 55 L 85 81" stroke="#A8201C" stroke-width="11" stroke-linecap="round"/>
+    <path d="M 57 53 L 83 79" stroke="url(#chkBrand)" stroke-width="10" stroke-linecap="round"/>
+    <path d="M 53 49 L 61 57" stroke="#FAD1CF" stroke-width="8" stroke-linecap="round"/>
+
+    <!-- 放大镜外圈3D后层 -->
+    <circle cx="37" cy="37" r="29" stroke="#A8201C" stroke-width="8"/>
+    <!-- 半透明高光镜片 -->
+    <circle cx="35" cy="35" r="28" fill="url(#chkLens)"/>
+    <!-- 镜片内放大高亮的抽象指标胶囊与波形 -->
+    <rect x="18" y="27" width="34" height="6" rx="3" fill="url(#chkBrand)"/>
+    <rect x="18" y="38" width="22" height="5" rx="2.5" fill="#FF8580"/>
+    <!-- 镜片斜向高光弧 -->
+    <path d="M 19 21 A 20 20 0 0 1 43 17" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity="0.85"/>
+    <!-- 放大镜外圈正面红渐变 -->
+    <circle cx="35" cy="35" r="28" stroke="url(#chkBrand)" stroke-width="7"/>
+    <circle cx="35" cy="35" r="24.5" stroke="#FFFFFF" stroke-width="1" opacity="0.7"/>
+  </g>
+
+  <!-- 漂浮微粒 -->
+  <circle cx="52" cy="110" r="4" fill="#FF8580" opacity="0.75"/>
+  <circle cx="256" cy="46" r="5" fill="url(#chkBrand)" opacity="0.85"/>
+</svg>
