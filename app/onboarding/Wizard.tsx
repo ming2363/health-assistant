@@ -5,6 +5,8 @@ import { addDays, today as todayOf } from "@/lib/server/time";
 import type { Profile } from "@/lib/server/repo/profile";
 import type { Goal } from "@/lib/server/repo/goal";
 import { api } from "@/components/api";
+import { ProfileImportSheet } from "@/components/ProfileImportSheet";
+import type { ExtractedProfile } from "@/lib/server/profile-extract";
 import "./onboarding.css";
 
 const ACTIVITY_OPTIONS = [
@@ -29,10 +31,13 @@ export function Wizard({ today, initial }: Props) {
   const [activity, setActivity] = useState<number>(initial.profile?.activity ?? 1.375);
   const [target, setTarget] = useState(initial.goal?.targetWeight ?? (initial.weight ?? 70));
   const [planDays, setPlanDays] = useState(initial.goal?.planDays ?? 140);
+  const [kcalOverride, setKcalOverride] = useState<number | null>(initial.profile?.kcalOverride ?? null);
+  const [waterOverride, setWaterOverride] = useState<number | null>(initial.profile?.waterOverride ?? null);
   const [custom, setCustom] = useState("");
   const [saving, setSaving] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
 
-  const plan = planBudget({ sex, birthday, heightCm: height, activity, currentWeight: weight, targetWeight: target, remainingDays: planDays, date: today, kcalOverride: initial.profile?.kcalOverride, waterOverride: initial.profile?.waterOverride });
+  const plan = planBudget({ sex, birthday, heightCm: height, activity, currentWeight: weight, targetWeight: target, remainingDays: planDays, date: today, kcalOverride, waterOverride });
   const valid = birthday.length === 10 && height >= 100 && height <= 230 && weight >= 30 && weight <= 250 && target >= 30 && target <= 250;
   const pct = step < 7 ? Math.round(((step + 1) / 7) * 100) : 100;
   const next = () => setStep((s) => Math.min(7, s + 1));
@@ -41,7 +46,7 @@ export function Wizard({ today, initial }: Props) {
   async function finish() {
     setSaving(true);
     try {
-      await api("/api/profile", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ sex, birthday, heightCm: height, activity, kcalOverride: initial.profile?.kcalOverride ?? null, waterOverride: initial.profile?.waterOverride ?? null }) });
+      await api("/api/profile", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ sex, birthday, heightCm: height, activity, kcalOverride, waterOverride }) });
       await api("/api/weights", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ date: today, kg: weight }) });
       await api("/api/goal", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ startDate: initial.goal?.startDate ?? today, startWeight: initial.goal?.startWeight ?? weight, targetWeight: target, planDays }) });
       location.href = "/health";
@@ -50,13 +55,30 @@ export function Wizard({ today, initial }: Props) {
     }
   }
 
+  function applyImported(d: ExtractedProfile) {
+    if (d.sex) setSex(d.sex);
+    if (d.birthday) setBirthday(d.birthday);
+    if (d.heightCm !== null) setHeight(d.heightCm);
+    if (d.weight !== null) setWeight(d.weight);
+    if (d.activity !== null) setActivity(d.activity);
+    if (d.targetWeight !== null) setTarget(d.targetWeight);
+    else if (d.weight !== null && !initial.goal) setTarget(d.weight);
+    if (d.planDays !== null) {
+      setPlanDays(d.planDays);
+      setCustom(DAYS.includes(d.planDays) ? "" : String(d.planDays));
+    }
+    if (d.kcalOverride !== null) setKcalOverride(d.kcalOverride);
+    if (d.waterOverride !== null) setWaterOverride(d.waterOverride);
+    setStep(7);
+  }
+
   // 计算结果一律取整显示
   const num = (v: number) => Math.round(v).toLocaleString();
   return (
     <div className="wrap">
       <div className="ob-layout">
         <div>
-          <div className="wiz-prog"><div className="bar"><i style={{ background: "var(--tint)", width: `${pct}%` }} /></div><span className="step-txt num">{step < 7 ? `${step + 1} / 7` : "完成评估"}</span></div>
+          <div className="wiz-prog"><div className="bar"><i style={{ background: "var(--tint)", width: `${pct}%` }} /></div><span className="step-txt num">{step < 7 ? `${step + 1} / 7` : "完成评估"}</span><button type="button" className="btn btn-tinted btn-sm" onClick={() => setImportOpen(true)}>文字/截图导入</button></div>
           <div className="group" id="stepContainer">
             {step === 0 && (
               <div className="wiz-card">
@@ -140,6 +162,7 @@ export function Wizard({ today, initial }: Props) {
           </section>
         </aside>
       </div>
+      <ProfileImportSheet open={importOpen} onClose={() => setImportOpen(false)} onApply={applyImported} confirmLabel="填入档案" />
     </div>
   );
 }

@@ -165,12 +165,12 @@ export async function runRecognition(userId: number, mealId: number, input: { ph
       }).join("\n\n");
       const out = await aiChat(userId, { purpose, model: look.model || undefined, messages: [...look.messages, { role: "user", content: `${candText}\n\n${R2_PROMPT}` }], responseFormat: "json", maxTokens: 800 });
       const resolved = applyChoices(look.items, cands, safeJson(out.content));
-      // 需要联网的项：配了 search 路由时并发查，失败退回 model
+      // 需要联网的项：直接请求 search（百宝箱网关未单配 search 时自动复用 text 模型并挂载 web_search 工具），失败退回 model
       const pending = resolved.filter((r) => r.pendingSearch);
-      if (pending.length && (await aiModels("search")).length) {
+      if (pending.length) {
         await Promise.all(pending.slice(0, 3).map(async (it) => {
           try {
-            const r = await aiChat(userId, { purpose: "search", messages: [{ role: "user", content: `${SEARCH_PROMPT}\n\n食物：${it.name}` }], responseFormat: "json", maxTokens: 300 });
+            const r = await aiChat(userId, { purpose: "search", messages: [{ role: "user", content: `${SEARCH_PROMPT}\n\n食物：${it.name}` }], responseFormat: "json", maxTokens: 512 });
             const j = safeJson(r.content) as any;
             if (j && typeof j.kcalPer100g === "number") {
               const idx = resolved.indexOf(it);

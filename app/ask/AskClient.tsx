@@ -9,10 +9,11 @@ import { Sheet } from "@/components/Sheet";
 import { Icon } from "@/components/Icons";
 import { Shell } from "@/components/Shell";
 import { ModelPicker } from "@/components/ModelPicker";
+import { ThinkingPicker, type ThinkingLevel } from "@/components/ThinkingPicker";
 import "./ask.css";
 
 type Ref = { label: string; href: string };
-type Msg = { id?: number; tmp?: number; role: "user" | "assistant"; content: string; steps: string[]; refs: Ref[]; error?: string; question?: string };
+type Msg = { id?: number; tmp?: number; role: "user" | "assistant"; content: string; reasoning?: string; steps: string[]; refs: Ref[]; error?: string; question?: string };
 type Session = { id: number; title: string; updatedAt: string };
 
 const HOT = ["我最近睡得怎么样", "按现在的速度多久到目标", "今天晚饭吃什么合适", "体脂率 24.4% 算高吗"];
@@ -29,6 +30,7 @@ export function AskClient({ initialQ }: { initialQ: string }) {
   const [busy, setBusy] = useState(false);
   const [listOpen, setListOpen] = useState(false);
   const [model, setModel] = useState<string | null>(null);
+  const [thinking, setThinking] = useState<ThinkingLevel>("off");
   const tmpSeq = useRef(0);
   // 开发模式严格模式下挂载副作用会执行两次，用它保证初始提问只发一次
   const initialAsked = useRef(false);
@@ -80,12 +82,13 @@ export function AskClient({ initialQ }: { initialQ: string }) {
       setMessages([...next, { role: "user", content: q, steps: [], refs: [] }]);
       const ai: Msg = { tmp, role: "assistant", content: "", steps: [], refs: [], question: q };
       setMessages((xs) => [...xs, ai]);
-      const res = await fetch(`/health/api/ask/sessions/${sid}/messages`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: q, ...(model ? { model } : {}) }), credentials: "same-origin" });
+      const res = await fetch(`/health/api/ask/sessions/${sid}/messages`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: q, ...(model ? { model } : {}), thinking }), credentials: "same-origin" });
       if (!res.ok) throw new Error();
       for await (const e of readEvents(res)) {
         if (e.event === "step") patchAi((m) => ({ steps: [...m.steps, e.data.label] }));
+        else if (e.event === "reasoning") patchAi((m) => ({ reasoning: (m.reasoning ?? "") + e.data.text }));
         else if (e.event === "delta") patchAi((m) => ({ content: m.content + e.data.text }));
-        else if (e.event === "reset") patchAi(() => ({ content: "" }));
+        else if (e.event === "reset") patchAi(() => ({ content: "", reasoning: "" }));
         else if (e.event === "refs") patchAi(() => ({ refs: e.data }));
         else if (e.event === "done") patchAi(() => ({ id: e.data.messageId }));
         else if (e.event === "error") { patchAi(() => ({ error: e.data.code, content: "" })); break; }
@@ -129,7 +132,10 @@ export function AskClient({ initialQ }: { initialQ: string }) {
                 <VoiceButton onText={(t) => setInput((s) => (s ? `${s}，${t}` : t))} />
                 <button type="submit" className="btn btn-fill" disabled={busy}>提问</button>
               </form>
-              <ModelPicker purpose="text" value={model} onChange={setModel} />
+              <div className="ask-controls">
+                <ModelPicker purpose="text" value={model} onChange={setModel} />
+                <ThinkingPicker value={thinking} onChange={setThinking} />
+              </div>
             </div>
             {!chatting ? (
               <section className="group empty-ask">
@@ -144,6 +150,12 @@ export function AskClient({ initialQ }: { initialQ: string }) {
                 ) : (
                   <article className="msg-ai" key={i}>
                     {m.steps.length > 0 && <div className="tool-step">{toolIcon}<span>查看了：{m.steps.join("、")}</span></div>}
+                    {m.reasoning && (
+                      <details className="think-box">
+                        <summary>{busy && i === messages.length - 1 && !m.content ? "思考中…" : "思考过程"}</summary>
+                        <div className="think-body">{m.reasoning}</div>
+                      </details>
+                    )}
                     {"error" in m ? (
                       <div className="ai-body">{m.error === "GLOBAL_BUDGET_EXCEEDED" ? "今日 AI 额度已用完" : "没有答完"}<button type="button" className="text-btn" style={{ marginLeft: 12 }} onClick={() => retry(m)}>重试</button></div>
                     ) : (

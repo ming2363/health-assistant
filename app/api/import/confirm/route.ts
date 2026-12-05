@@ -3,7 +3,9 @@ import { requireUser } from "@/lib/server/auth";
 import { ImportResult, saveImport } from "@/lib/server/import/health-image";
 import { errorResponse, HttpError } from "@/lib/server/errors";
 
-const Body = z.object({ items: z.array(z.intersection(ImportResult, z.object({ imagePath: z.string().min(1) }))).min(1).max(20) });
+const Body = z.object({
+  items: z.array(z.intersection(ImportResult, z.object({ imagePath: z.string().nullable().optional() }))).min(1).max(20),
+});
 
 export async function POST(req: Request) {
   try {
@@ -11,8 +13,9 @@ export async function POST(req: Request) {
     const p = Body.safeParse(await req.json().catch(() => ({})));
     if (!p.success) throw new HttpError(400, "INVALID_INPUT");
     for (const item of p.data.items) {
-      if (!item.imagePath.startsWith(`${me.userId}/`)) throw new HttpError(400, "INVALID_INPUT");
-      await saveImport(me.userId, item);
+      const img = item.imagePath ? item.imagePath.trim() : null;
+      if (img && !img.startsWith(`${me.userId}/`)) throw new HttpError(400, "INVALID_INPUT");
+      await saveImport(me.userId, { ...item, imagePath: img });
     }
     return new Response(null, { status: 204 });
   } catch (e) {

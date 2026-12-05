@@ -16,7 +16,12 @@ const enc = new TextEncoder();
 const event = (name: string, data: unknown) => enc.encode(`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`);
 const TOOL_FAIL = { error: "暂时查不到" };
 
-export function askStream(userId: number, sessionId: number, question: string, model?: string): ReadableStream<Uint8Array> {
+export type ThinkingLevel = "off" | "low" | "medium" | "high";
+export function thinkingExtra(level: ThinkingLevel = "off"): { enable_thinking: boolean; reasoning_effort?: "low" | "medium" | "high" } {
+  return level === "off" ? { enable_thinking: false } : { enable_thinking: true, reasoning_effort: level };
+}
+
+export function askStream(userId: number, sessionId: number, question: string, model?: string, thinking: ThinkingLevel = "off"): ReadableStream<Uint8Array> {
   return new ReadableStream({
     async start(ctrl) {
       const steps: string[] = [];
@@ -36,9 +41,10 @@ export function askStream(userId: number, sessionId: number, question: string, m
         while (true) {
           const calls = new Map<number, { id: string; name: string; arguments: string }>();
           try {
-            const { stream, model: used } = await aiChatStream(userId, { purpose: "text", model: cur, messages, tools: round < MAX_ROUNDS ? TOOLS : undefined });
+            const { stream, model: used } = await aiChatStream(userId, { purpose: "text", model: cur, messages, tools: round < MAX_ROUNDS ? TOOLS : undefined, extra: thinkingExtra(thinking) });
             cur = used || cur;
             for await (const d of parseSse(stream)) {
+              if (d.reasoning) ctrl.enqueue(event("reasoning", { text: d.reasoning }));
               if (d.content) { answer += d.content; ctrl.enqueue(event("delta", { text: d.content })); }
               for (const t of d.toolCalls ?? []) {
                 const c = calls.get(t.index) ?? { id: "", name: "", arguments: "" };

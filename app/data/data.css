@@ -1,0 +1,71 @@
+/* 顶部周期切换 */
+.range-bar{max-width:360px;margin-bottom:4px}
+.sec-h{flex-wrap:wrap}
+.sec-h h2,.sec-h .link{flex:none;white-space:nowrap}
+.empty-row{display:flex;align-items:center;justify-content:space-between;min-height:52px;padding:0 16px;font-size:15px}
+
+/* 图表卡片头部 */
+.chart-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:16px 18px 8px}
+.chart-head .k{font-size:13px;font-weight:600;color:var(--label2)}
+.chart-head .big{font-size:28px;font-weight:700;line-height:1.1;margin-top:2px}
+.chart-head .big small{font-size:13px;font-weight:500;color:var(--label2);margin-left:3px}
+.chart-head .right{text-align:right;font-size:13px;color:var(--label2)}
+.chart-head .right b{display:block;font-size:15px;color:var(--label);font-weight:600}
+.svg-wrap{padding:6px 14px 14px}
+.svg-wrap svg{display:block;overflow:visible}
+
+/* 睡眠分期横条 */
+.sleep-stage-wrap{padding:14px 18px 16px;border-top:.5px solid var(--sep)}
+.stage-meta{display:flex;flex-wrap:wrap;gap:12px 18px;font-size:13px;color:var(--label2);margin-bottom:10px}
+.stage-meta b{color:var(--label);font-weight:600;margin-left:3px}
+.stage-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;gap:2px;background:var(--fill)}
+.stage-bar i{display:block;height:100%}
+.stage-legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin-top:12px}
+.stage-item{display:flex;align-items:baseline;justify-content:space-between;font-size:13px}
+.stage-item .dot{display:inline-block;width:8px;height:8px;border-radius:4px;margin-right:6px}
+.stage-item .v{font-weight:600}
+.stage-item .pct{color:var(--label2);font-size:12px;margin-left:4px}
+
+/* 身体成分网格 */
+.body-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.body-cell{padding:13px 16px;position:relative;border-top:.5px solid var(--sep)}
+.body-cell:nth-child(1),.body-cell:nth-child(2){border-top:0}
+.body-cell:nth-child(even)::before{content:"";position:absolute;left:0;top:12px;bottom:12px;border-left:.5px solid var(--sep)}
+.body-cell .k{font-size:13px;color:var(--label2)}
+.body-cell .v{font-size:20px;font-weight:700;margin-top:3px;line-height:1.15}
+.body-cell .v small{font-size:12px;font-weight:500;color:var(--label2);margin-left:2px}
+
+/* 心率/血氧/呼吸三列 */
+.vital-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:.5px solid var(--sep)}
+.vital-cell{padding:16px;position:relative}
+.vital-cell+.vital-cell::before{content:"";position:absolute;left:0;top:14px;bottom:14px;border-left:.5px solid var(--sep)}
+.vital-cell .k{font-size:13px;color:var(--label2)}
+.vital-cell .v{font-size:24px;font-weight:700;margin-top:4px;line-height:1.1}
+.vital-cell .v small{font-size:12px;font-weight:500;color:var(--label2);margin-left:2px}
+
+.row .body{flex:1;min-width:0}
+.del-btn{width:32px;height:32px;border-radius:16px;color:var(--label3);font-size:20px;line-height:1;margin-left:4px;flex:none}
+.del-btn:hover{background:var(--fill);color:var(--red)}
+.err-text{color:var(--red);font-size:14px;text-align:center;padding:8px}
+
+/* 导出面板 */
+.check-row{display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:0 16px;background:var(--bg2);position:relative;font-size:16px}
+.check-row+.check-row::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.check-row input{width:22px;height:22px;accent-color:var(--brand)}
+.ex-lab{font-size:13px;color:var(--label2);margin:16px 4px 6px}
+.btn:disabled{opacity:.5}
+
+@media (min-width:768px){
+  .body-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .body-cell:nth-child(3){border-top:0}
+  .body-cell:nth-child(even)::before{border-left:0}
+  .body-cell:not(:nth-child(3n+1))::before{content:"";position:absolute;left:0;top:12px;bottom:12px;border-left:.5px solid var(--sep)}
+}
+@media (min-width:1024px){
+  .data-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .span-2{grid-column:span 2}
+  .body-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .body-cell:nth-child(4){border-top:0}
+  .body-cell::before{border-left:0!important}
+  .body-cell:not(:nth-child(4n+1))::before{content:"";position:absolute;left:0;top:12px;bottom:12px;border-left:.5px solid var(--sep)!important}
+}

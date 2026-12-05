@@ -5,6 +5,8 @@ import { ACTIVITY_LABEL, ageOn, type Budget } from "@/lib/calc/budget";
 import type { Profile } from "@/lib/server/repo/profile";
 import type { Goal } from "@/lib/server/repo/goal";
 import { api } from "@/components/api";
+import { ProfileImportSheet } from "@/components/ProfileImportSheet";
+import type { ExtractedProfile } from "@/lib/server/profile-extract";
 import "./me.css";
 
 const chev = <svg className="chev" viewBox="0 0 7 12" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round"><path d="M1 1l5 5-5 5" /></svg>;
@@ -20,6 +22,7 @@ export function MeClient({ nickname, today, profile: initial, budget, goal, weig
   const [water, setWater] = useState(profile.waterOverride ?? 0);
   const [waterManual, setWaterManual] = useState(profile.waterOverride != null);
   const [family, setFamily] = useState<{ outgoing: unknown[]; incoming: unknown[] } | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
   useEffect(() => { void api<{ outgoing: unknown[]; incoming: unknown[] }>("/api/family").then(setFamily).catch(() => setFamily(null)); }, []);
 
   // 预算由服务端按剩余天数算好，与今日页一致
@@ -30,6 +33,34 @@ export function MeClient({ nickname, today, profile: initial, budget, goal, weig
     const p = { ...profile, ...next };
     await api("/api/profile", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(p) });
     setProfile(p);
+  }
+
+  async function applyImported(d: ExtractedProfile) {
+    const nextProfile: Profile = {
+      sex: d.sex ?? profile.sex,
+      birthday: d.birthday ?? profile.birthday,
+      heightCm: d.heightCm ?? profile.heightCm,
+      activity: d.activity ?? profile.activity,
+      kcalOverride: d.kcalOverride !== null ? d.kcalOverride : profile.kcalOverride,
+      waterOverride: d.waterOverride !== null ? d.waterOverride : profile.waterOverride,
+    };
+    await api("/api/profile", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(nextProfile) });
+    if (d.weight !== null) {
+      await api("/api/weights", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ date: today, kg: d.weight }) });
+    }
+    if (d.targetWeight !== null || d.planDays !== null) {
+      await api("/api/goal", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          startDate: goal.startDate,
+          startWeight: goal.startWeight,
+          targetWeight: d.targetWeight ?? goal.targetWeight,
+          planDays: d.planDays ?? goal.planDays,
+        }),
+      });
+    }
+    location.reload();
   }
 
   return (
@@ -44,7 +75,7 @@ export function MeClient({ nickname, today, profile: initial, budget, goal, weig
             </div>
           </section>
           <section>
-            <div className="sec-h"><h2>健康档案</h2><Link className="link" href="/onboarding">重新评估</Link></div>
+            <div className="sec-h"><h2>健康档案</h2><div style={{ display: "flex", gap: 14, alignItems: "center" }}><button type="button" className="link" onClick={() => setImportOpen(true)}>导入</button><Link className="link" href="/onboarding">重新评估</Link></div></div>
             <div className="group">
               {[
                 ["性别", profile.sex === "male" ? "男" : "女"],
@@ -94,6 +125,7 @@ export function MeClient({ nickname, today, profile: initial, budget, goal, weig
           </section>
         </div>
       </div>
+      <ProfileImportSheet open={importOpen} onClose={() => setImportOpen(false)} onApply={applyImported} confirmLabel="保存到档案" />
     </div>
   );
 }

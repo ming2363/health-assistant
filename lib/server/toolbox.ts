@@ -4,7 +4,7 @@ import { HttpError } from "./errors";
 
 export type Me = { userId: number; username: string; nickname: string; role: "admin" | "user" };
 export type ToolCall = { id: string; type: "function"; function: { name: string; arguments: string } };
-export type ChatReq = { purpose: "text" | "vision" | "search"; model?: string; messages: unknown[]; tools?: unknown[]; toolChoice?: unknown; responseFormat?: "json" | "text"; maxTokens?: number; extra?: { enable_thinking?: boolean } };
+export type ChatReq = { purpose: "text" | "vision" | "search"; model?: string; messages: unknown[]; tools?: unknown[]; toolChoice?: unknown; responseFormat?: "json" | "text"; maxTokens?: number; extra?: { enable_thinking?: boolean; reasoning_effort?: "low" | "medium" | "high" | "max" } };
 
 const cache = new Map<string, { me: Me | null; at: number }>();
 const TTL = 60_000;

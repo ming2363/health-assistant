@@ -15,6 +15,7 @@ export async function* parseSse(stream: ReadableStream<Uint8Array>) {
       if (!d) continue;
       yield {
         content: typeof d.content === "string" ? d.content : undefined,
+        reasoning: typeof d.reasoning_content === "string" ? d.reasoning_content : typeof d.reasoning === "string" ? d.reasoning : undefined,
         toolCalls: d.tool_calls?.map((t: any) => ({ index: t.index, id: t.id, name: t.function?.name, arguments: t.function?.arguments })),
       };
     }
