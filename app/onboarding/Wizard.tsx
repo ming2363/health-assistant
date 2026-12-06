@@ -6,6 +6,7 @@ import type { Profile } from "@/lib/server/repo/profile";
 import type { Goal } from "@/lib/server/repo/goal";
 import { api } from "@/components/api";
 import { ProfileImportSheet } from "@/components/ProfileImportSheet";
+import { DateInput } from "@/components/DateInput";
 import type { ExtractedProfile } from "@/lib/server/profile-extract";
 import "./onboarding.css";
 
@@ -90,7 +91,7 @@ export function Wizard({ today, initial }: Props) {
             {step === 1 && (
               <div className="wiz-card">
                 <div className="wiz-head"><div className="step-k">第 2 步</div><h2>你的出生日期</h2></div>
-                <div className="big-input-box"><div className="big-input-line"><input type="date" className="num" value={birthday} onChange={(e) => setBirthday(e.target.value)} /></div><div className="big-sub num">当前年龄：{birthday.length === 10 ? ageOn(birthday, today) : "-"} 岁</div></div>
+                <div className="big-input-box"><div className="big-input-line"><DateInput className="date-big" value={birthday} onChange={setBirthday} ariaLabel="出生日期" /></div><div className="big-sub num">当前年龄：{birthday.length === 10 ? ageOn(birthday, today) : "-"} 岁</div></div>
                 <div className="wiz-foot"><button type="button" className="btn btn-gray" onClick={prev}>上一步</button><button type="button" className="btn btn-fill" style={{ flex: 1 }} onClick={next} disabled={birthday.length !== 10}>继续</button></div>
               </div>
             )}

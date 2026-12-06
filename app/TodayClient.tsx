@@ -13,6 +13,7 @@ import type { Profile } from "@/lib/server/repo/profile";
 import { api } from "@/components/api";
 import { Shell } from "@/components/Shell";
 import { Sheet } from "@/components/Sheet";
+import { DateInput } from "@/components/DateInput";
 import { Ring } from "@/components/Ring";
 import { Icon } from "@/components/Icons";
 import type { Recipe, RecipesRes } from "./food/FoodClient";
@@ -28,7 +29,13 @@ const md = (d: Date) => `${d.getMonth() + 1}月${d.getDate()}日`;
 // 额度类错误（用户额度或全局预算）统一提示
 const isQuota = (code: string | null) => code === "GLOBAL_BUDGET_EXCEEDED";
 const chev = <svg className="chev" viewBox="0 0 7 12" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round"><path d="M1 1l5 5-5 5" /></svg>;
-const parse = (s: string) => { const [y, m, d] = s.split("-").map(Number) as [number, number, number]; return new Date(y, m - 1, d); };
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const parse = (s: string) => {
+  if (!ISO_DATE.test(s)) return null;
+  const [y, m, d] = s.split("-").map(Number) as [number, number, number];
+  const dt = new Date(y, m - 1, d);
+  return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d ? dt : null;
+};
 
 // 标记与样式移植自 prototype/v2/health/index.html
 export function TodayClient({ nickname, initial, profile }: Props) {
@@ -66,7 +73,7 @@ export function TodayClient({ nickname, initial, profile }: Props) {
     return () => { alive = false; };
   }, []);
 
-  const dateLabel = useMemo(() => { const d = parse(t.date); return `${md(d)} ${WEEK[d.getDay()]}`; }, [t.date]);
+  const dateLabel = useMemo(() => { const d = parse(t.date); return d ? `${md(d)} ${WEEK[d.getDay()]}` : t.date; }, [t.date]);
   const w = t.currentWeight?.kg ?? 0;
   const cap = budget.kcal + t.burnKcal;
   const pct = (v: number, m: number) => Math.min(100, Math.round((v / Math.max(1, m)) * 100));
@@ -210,7 +217,7 @@ export function TodayClient({ nickname, initial, profile }: Props) {
               ) : (
                 <>
                   <ol className="advice" style={{ opacity: regen ? 0.4 : 1 }}>{advice.items.map((a) => <li key={a.title}><div><b>{a.title}</b><p>{a.detail}</p></div></li>)}</ol>
-                  <div className="gen"><span className="num">{advice.generatedAt ? `${advice.generatedAt.slice(0, 10) === t.date ? "今天" : md(parse(advice.generatedAt.slice(0, 10)))} ${advice.generatedAt.slice(11)} 更新` : "还没有生成"}</span><button onClick={() => void refreshAdvice()} disabled={regen}>{regen ? "生成中…" : "刷新"}</button></div>
+                  <div className="gen"><span className="num">{advice.generatedAt ? `${advice.generatedAt.slice(0, 10) === t.date ? "今天" : (() => { const d = parse(advice.generatedAt.slice(0, 10)); return d ? md(d) : advice.generatedAt.slice(0, 10); })()} ${advice.generatedAt.slice(11)} 更新` : "还没有生成"}</span><button onClick={() => void refreshAdvice()} disabled={regen}>{regen ? "生成中…" : "刷新"}</button></div>
                 </>
               )}
             </div>
@@ -253,10 +260,10 @@ export function TodayClient({ nickname, initial, profile }: Props) {
       </div>
 
       <Sheet open={weightOpen} onClose={() => setWeightOpen(false)} title="记体重" right={<button className="text-btn" style={{ fontWeight: 600 }} type="submit" form="weightForm">保存</button>}>
-        <WeightSheet kg={w} date={t.date} onSaved={() => { setWeightOpen(false); router.replace("/"); }} />
+        {weightOpen && <WeightSheet kg={w} date={t.date} onSaved={() => { setWeightOpen(false); router.replace("/"); }} />}
       </Sheet>
       <Sheet open={goalOpen} onClose={() => setGoalOpen(false)} title="减重目标" right={<button className="text-btn" style={{ fontWeight: 600 }} type="submit" form="goalForm">保存</button>}>
-        <GoalSheet goal={goal} today={t.date} weight={w} profile={profile} onSaved={() => { setGoalOpen(false); router.refresh(); }} />
+        {goalOpen && <GoalSheet goal={goal} today={t.date} weight={w} profile={profile} onSaved={() => { setGoalOpen(false); router.refresh(); }} />}
       </Sheet>
     </Shell>
   );
@@ -282,7 +289,7 @@ function WeightSheet({ kg, date, onSaved }: { kg: number; date: string; onSaved:
   return (
     <form id="weightForm" className="group" onSubmit={onSubmit}>
       <div className="field"><label>体重</label><input name="kg" type="number" inputMode="decimal" step={0.1} defaultValue={kg} /><span className="unit">公斤</span></div>
-      <div className="field"><label>日期</label><input name="date" type="date" defaultValue={date} /></div>
+      <div className="field"><label>日期</label><DateInput name="date" defaultValue={date} ariaLabel="日期" /></div>
       {failed && <div className="form-fail">保存失败</div>}
     </form>
   );
@@ -292,14 +299,17 @@ function WeightSheet({ kg, date, onSaved }: { kg: number; date: string; onSaved:
 function GoalSheet({ goal, today, weight, profile, onSaved }: { goal: NonNullable<Today["goal"]>; today: string; weight: number; profile: Profile; onSaved: () => void }) {
   const [v, setV] = useState({ startDate: goal.startDate, startWeight: goal.startWeight, targetWeight: goal.targetWeight, planDays: goal.planDays });
   const [failed, setFailed] = useState(false);
-  const passed = goalProgress(v, weight, today).passedDays;
-  const plan = planBudget({ ...profile, currentWeight: weight, targetWeight: v.targetWeight, remainingDays: Math.max(1, v.planDays - Math.max(0, passed)), date: today });
-  const end = md(addDays(parse(v.startDate), v.planDays));
+  const safeDays = Number.isFinite(v.planDays) && v.planDays > 0 ? Math.min(1000, Math.round(v.planDays)) : 1;
+  const safeTarget = Number.isFinite(v.targetWeight) && v.targetWeight > 0 ? v.targetWeight : weight;
+  const passed = goalProgress({ ...v, planDays: safeDays, targetWeight: safeTarget }, weight, today).passedDays;
+  const plan = planBudget({ ...profile, currentWeight: weight, targetWeight: safeTarget, remainingDays: Math.max(1, safeDays - Math.max(0, passed)), date: today });
+  const parsedStart = parse(v.startDate);
+  const end = parsedStart ? md(addDays(parsedStart, safeDays)) : "-";
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setFailed(false);
-    const okWeight = (x: number) => x >= 25 && x <= 300;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(v.startDate) || !okWeight(v.startWeight) || !okWeight(v.targetWeight) || !(v.planDays >= 7 && v.planDays <= 1000)) { setFailed(true); return; }
+    const okWeight = (x: number) => Number.isFinite(x) && x >= 25 && x <= 300;
+    if (!ISO_DATE.test(v.startDate) || !okWeight(v.startWeight) || !okWeight(v.targetWeight) || !(Number.isFinite(v.planDays) && v.planDays >= 7 && v.planDays <= 1000)) { setFailed(true); return; }
     try {
       await api("/api/goal", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(v) });
       onSaved();
@@ -308,7 +318,7 @@ function GoalSheet({ goal, today, weight, profile, onSaved }: { goal: NonNullabl
   return (
     <form id="goalForm" onSubmit={onSubmit}>
       <div className="group">
-        <div className="field"><label>开始日期</label><input type="date" value={v.startDate} onChange={(e) => setV({ ...v, startDate: e.target.value })} /></div>
+        <div className="field"><label>开始日期</label><DateInput value={v.startDate} onChange={(next) => setV({ ...v, startDate: next })} ariaLabel="开始日期" /></div>
         <div className="field"><label>初始体重</label><input type="number" step={0.1} inputMode="decimal" value={v.startWeight} onChange={(e) => setV({ ...v, startWeight: Number(e.target.value) })} /><span className="unit">公斤</span></div>
         <div className="field"><label>目标体重</label><input type="number" step={0.1} inputMode="decimal" value={v.targetWeight} onChange={(e) => setV({ ...v, targetWeight: Number(e.target.value) })} /><span className="unit">公斤</span></div>
         <div className="field"><label>计划天数</label><input type="number" inputMode="numeric" value={v.planDays} onChange={(e) => setV({ ...v, planDays: Number(e.target.value) })} /><span className="unit">天</span></div>

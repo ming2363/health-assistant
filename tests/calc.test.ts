@@ -55,6 +55,13 @@ describe("目标进度", () => {
     const p = goalProgress({ startDate: "2026-01-01", startWeight: 80, targetWeight: 70, planDays: 30 }, 81, "2026-11-28");
     expect([p.lostKg, p.percent, p.remainingDays]).toEqual([0, 0, 0]);
   });
+
+  it("非法或空开始日期与异常天数不抛 RangeError", () => {
+    const empty = goalProgress({ startDate: "", startWeight: 75.5, targetWeight: 65, planDays: 140 }, 75.5, "2026-12-05");
+    expect(empty).toEqual({ passedDays: 0, remainingDays: 140, lostKg: 0, percent: 0, endDate: "" });
+    const bad = goalProgress({ startDate: "2026-02-31", startWeight: 75.5, targetWeight: 65, planDays: Number.NaN }, 75.5, "2026-12-05");
+    expect(bad).toEqual({ passedDays: 0, remainingDays: 0, lostKg: 0, percent: 0, endDate: "" });
+  });
 });
 
 describe("营养与餐次", () => {

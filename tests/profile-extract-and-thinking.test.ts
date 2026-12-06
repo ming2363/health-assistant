@@ -97,4 +97,26 @@ describe("问答思考程度与流式解析", () => {
       fields: { weightKg: 75.5, bmi: 26.1 },
     });
   });
+
+  it("normalizeRawImport 支持 weight_history 多格式日期、跨年推断与同日去重", () => {
+    const parsed = ImportResult.parse(normalizeRawImport({
+      type: "weight_history",
+      records: [
+        { date: "11月28日", weightKg: "76.4", bodyFatPct: 24.5 },
+        { date: "2026/12/1", time: "08:15", weightKg: 76.0 },
+        { date: "2026-12-01", time: "21:10", weightKg: 75.8, bmi: 26.2 },
+        { date: "12月20日", weightKg: 79.1 }, // 晚于 12-05，自动推为去年 2025-12-20
+        { date: "invalid", weightKg: 70 },
+        { date: "2026-12-02", weightKg: 5 }, // 越界过滤
+      ],
+    }, "2026-12-05"));
+    expect(parsed).toEqual({
+      type: "weight_history",
+      records: [
+        { date: "2026-12-01", time: "21:10", weightKg: 75.8, bmi: 26.2 },
+        { date: "2026-11-28", weightKg: 76.4, bodyFatPct: 24.5 },
+        { date: "2025-12-20", weightKg: 79.1 },
+      ],
+    });
+  });
 });

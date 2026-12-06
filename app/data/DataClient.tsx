@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/components/api";
 import { Sheet } from "@/components/Sheet";
+import { DateInput } from "@/components/DateInput";
 import { Shell } from "@/components/Shell";
 import { ProfileImportSheet } from "@/components/ProfileImportSheet";
 import { LineChart } from "@/components/LineChart";
@@ -363,14 +364,14 @@ export function DataClient() {
         <div className="group">
           {entry === "workout" ? (
             <>
-              <div className="field"><label>日期</label><input type="date" value={form.date || data?.range.to || ""} onChange={(e) => setForm({ ...form, date: e.target.value })} /></div>
+              <div className="field"><label>日期</label><DateInput value={form.date || data?.range.to || ""} onChange={(next) => setForm({ ...form, date: next })} ariaLabel="日期" /></div>
               <div className="field"><label>类型</label><select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}>{WORKOUT_KINDS.map((k) => <option key={k}>{k}</option>)}</select></div>
               <div className="field"><label>时长</label><input type="number" inputMode="numeric" value={form.minutes} onChange={(e) => setForm({ ...form, minutes: e.target.value })} /><span className="unit">分钟</span></div>
               <div className="field"><label>消耗</label><input type="number" inputMode="numeric" value={form.kcal} onChange={(e) => setForm({ ...form, kcal: e.target.value })} /><span className="unit">千卡</span></div>
             </>
           ) : (
             <>
-              <div className="field"><label>时间</label><input type="datetime-local" value={form.at} onChange={(e) => setForm({ ...form, at: e.target.value })} /></div>
+              <div className="field"><label>时间</label><DateInput withTime value={form.at} onChange={(next) => setForm({ ...form, at: next })} ariaLabel="时间" /></div>
               {entry === "bp" && <><div className="field"><label>收缩压</label><input type="number" inputMode="numeric" value={form.v1} onChange={(e) => setForm({ ...form, v1: e.target.value })} /><span className="unit">mmHg</span></div><div className="field"><label>舒张压</label><input type="number" inputMode="numeric" value={form.v2} onChange={(e) => setForm({ ...form, v2: e.target.value })} /><span className="unit">mmHg</span></div></>}
               {entry === "glucose" && <><div className="field"><label>血糖</label><input type="number" step="0.1" inputMode="decimal" value={form.v1} onChange={(e) => setForm({ ...form, v1: e.target.value })} /><span className="unit">mmol/L</span></div><div className="field"><label>时段</label><select value={form.context} onChange={(e) => setForm({ ...form, context: e.target.value })}><option>空腹</option><option>餐后 2 小时</option><option>随机</option></select></div></>}
               {entry === "waist" && <div className="field"><label>腰围</label><input type="number" step="0.5" inputMode="decimal" value={form.v1} onChange={(e) => setForm({ ...form, v1: e.target.value })} /><span className="unit">厘米</span></div>}

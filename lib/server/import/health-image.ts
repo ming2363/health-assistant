@@ -16,6 +16,13 @@ const Body = z.object({
   muscleRatePct: num(10, 100), waterPct: num(10, 100), proteinPct: num(5, 40), bonePct: num(1, 10), visceralFat: num(1, 60), bmrKcal: num(500, 4000),
   waistHipRatio: num(0.4, 1.5), bodyAge: num(10, 100), heartRate: num(30, 220),
 });
+const WeightHistoryRecord = z.object({
+  date: Date_,
+  time: Time,
+  weightKg: z.number().min(25).max(300),
+  bmi: num(10, 60),
+  bodyFatPct: num(2, 70),
+});
 const Sleep = z.object({
   totalMin: z.number().int().min(30).max(1200), score: num(0, 100), bedTime: Time, wakeTime: Time, deepMin: num(0, 900), lightMin: num(0, 900), remMin: num(0, 900),
   awakeCount: num(0, 50), awakeMin: num(0, 600), efficiencyPct: num(0, 100), avgHr: num(30, 200), avgSpo2: num(70, 100), avgResp: num(5, 40),
@@ -27,6 +34,7 @@ const Activity = z.object({
 
 export const ImportResult = z.discriminatedUnion("type", [
   z.object({ type: z.literal("weight_report"), measuredAt: z.string().regex(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/), fields: Body }),
+  z.object({ type: z.literal("weight_history"), records: z.array(WeightHistoryRecord).min(1).max(200) }),
   z.object({ type: z.literal("sleep"), date: Date_, fields: Sleep }),
   z.object({ type: z.literal("activity"), date: Date_, fields: Activity }),
   z.object({ type: z.literal("heart"), date: Date_, fields: Activity }),
@@ -36,14 +44,64 @@ export type ImportResult = z.infer<typeof ImportResult>;
 
 const PROMPT = (today: string) => `识别这张健康类 App 页面的类型并提取数值，只输出 JSON。今天日期是 ${today}。
 类型：
-- weight_report（体脂秤体重报告或体重趋势页）：{"type":"weight_report","measuredAt":"YYYY-MM-DD HH:mm","fields":{"weightKg":数字,"bmi","bodyFatPct","bodyScore","waterKg","fatKg","boneKg","proteinKg","muscleKg","skeletalMuscleKg","fatFreeKg","muscleRatePct","waterPct","proteinPct","bonePct","visceralFat","bmrKcal","waistHipRatio","bodyAge","heartRate"}}
+- weight_history（包含多条不同日期的历史体重列表、多日体重记录或标注了多个日期体重数值的趋势图）：{"type":"weight_history","records":[{"date":"YYYY-MM-DD","time":"HH:mm","weightKg":数字,"bmi":可选,"bodyFatPct":可选}]}
+- weight_report（单次体脂秤体重报告，或只有一条当前体重/体脂详情的页面）：{"type":"weight_report","measuredAt":"YYYY-MM-DD HH:mm","fields":{"weightKg":数字,"bmi","bodyFatPct","bodyScore","waterKg","fatKg","boneKg","proteinKg","muscleKg","skeletalMuscleKg","fatFreeKg","muscleRatePct","waterPct","proteinPct","bonePct","visceralFat","bmrKcal","waistHipRatio","bodyAge","heartRate"}}
 - sleep（睡眠日视图，date 用起床那天）：{"type":"sleep","date":"YYYY-MM-DD","fields":{"totalMin":总分钟,"score","bedTime":"HH:mm","wakeTime":"HH:mm","deepMin","lightMin","remMin","awakeCount","awakeMin","efficiencyPct","avgHr","avgSpo2","avgResp"}}
 - activity（步数与运动）：{"type":"activity","date":"YYYY-MM-DD","fields":{"steps","activeKcal","distanceKm","exerciseMin"}}
 - heart（心率 / 血氧 / 压力）：{"type":"heart","date":"YYYY-MM-DD","fields":{"restingHr","avgHr","avgSpo2","avgStress"}}
 - 都不是：{"type":"unknown"}
-规则：只填图中明确出现的数值，没出现的字段省略（不要填 null）；「标准体重」「体重控制」等建议性内容不提取；百分比只填数字；年份缺失时用今年（${today.slice(0, 4)}）；图中未标出具体时间时 measuredAt 可填 "${today} 00:00"。`;
+规则：
+1. 若截图里有 2 条及以上不同日期的体重记录，优先输出 weight_history 并逐条完整提取；只有单条体重详情时输出 weight_report。
+2. 体重统一换算为公斤（kg）：图中若是「斤」除以 2，若是「lb/磅」乘以 0.4536，保留 1 位小数。
+3. 只填图中明确出现的数值，没出现的字段省略（不要填 null）；「标准体重」「体重控制」等建议性内容不提取；百分比只填数字。
+4. 缺年份时（如 11月28日、11/28），若月日晚于今天（${today.slice(5)}）则按去年（${Number(today.slice(0, 4)) - 1}），否则按今年（${today.slice(0, 4)}）；单次报告图中未标具体时间时 measuredAt 填 "${today} 00:00"。`;
 
-// 兼容模型输出的 Markdown 代码块、null 空字段及缺少时分的测量时间
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+function validYmd(y: number, m: number, d: number): string | null {
+  if (y < 1990 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31) return null;
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return null;
+  return `${y}-${pad2(m)}-${pad2(d)}`;
+}
+
+// 规范化多种日期格式（YYYY-MM-DD、YYYY/M/D、YYYY年M月D日、M月D日、M/D）
+function normalizeDate(raw: unknown, today: string): string | null {
+  if (typeof raw !== "string") return null;
+  const s = raw.trim();
+  const full = /^(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})日?/.exec(s);
+  if (full) return validYmd(Number(full[1]), Number(full[2]), Number(full[3]));
+  const md = /^(\d{1,2})[-/.月](\d{1,2})日?$/.exec(s);
+  if (md) {
+    const m = Number(md[1]), d = Number(md[2]);
+    const todayYear = Number(today.slice(0, 4));
+    const todayMd = today.slice(5);
+    const candMd = `${pad2(m)}-${pad2(d)}`;
+    const y = candMd > todayMd ? todayYear - 1 : todayYear;
+    return validYmd(y, m, d);
+  }
+  return null;
+}
+
+function normalizeTime(raw: unknown): string | undefined {
+  if (typeof raw !== "string") return undefined;
+  const m = /(\d{1,2}):(\d{2})/.exec(raw.trim());
+  if (!m) return undefined;
+  const hh = Number(m[1]), mm = Number(m[2]);
+  if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return undefined;
+  return `${pad2(hh)}:${pad2(mm)}`;
+}
+
+function toFiniteNumber(v: unknown): number | undefined {
+  if (typeof v === "number") return Number.isFinite(v) ? v : undefined;
+  if (typeof v === "string" && v.trim() !== "") {
+    const n = Number(v.trim());
+    return Number.isFinite(n) ? n : undefined;
+  }
+  return undefined;
+}
+
+// 兼容模型输出的 Markdown 代码块、null 空字段、多种日期格式及历史体重列表
 export function normalizeRawImport(raw: unknown, today = todayStr()): unknown {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
   const o: Record<string, unknown> = { ...(raw as Record<string, unknown>) };
@@ -54,22 +112,40 @@ export function normalizeRawImport(raw: unknown, today = todayStr()): unknown {
     }
     o.fields = clean;
   }
+  if (o.type === "weight_history") {
+    const src = Array.isArray(o.records) ? o.records : Array.isArray(o.items) ? o.items : Array.isArray(o.rows) ? o.rows : [];
+    const byDate = new Map<string, { date: string; time?: string; weightKg: number; bmi?: number; bodyFatPct?: number }>();
+    for (const row of src) {
+      if (!row || typeof row !== "object") continue;
+      const r = row as Record<string, unknown>;
+      const date = normalizeDate(r.date ?? r.measuredAt ?? r.day, today);
+      const weightKg = toFiniteNumber(r.weightKg ?? r.weight ?? r.kg);
+      if (!date || weightKg == null || weightKg < 25 || weightKg > 300) continue;
+      const time = normalizeTime(r.time ?? (typeof r.measuredAt === "string" ? r.measuredAt : undefined));
+      const bmi = toFiniteNumber(r.bmi);
+      const bodyFatPct = toFiniteNumber(r.bodyFatPct ?? r.bodyFat);
+      const rec: { date: string; time?: string; weightKg: number; bmi?: number; bodyFatPct?: number } = {
+        date,
+        weightKg: Math.round(weightKg * 10) / 10,
+      };
+      if (time) rec.time = time;
+      if (bmi != null && bmi >= 10 && bmi <= 60) rec.bmi = Math.round(bmi * 10) / 10;
+      if (bodyFatPct != null && bodyFatPct >= 2 && bodyFatPct <= 70) rec.bodyFatPct = Math.round(bodyFatPct * 10) / 10;
+      const prev = byDate.get(date);
+      if (!prev || (rec.time && (!prev.time || rec.time >= prev.time))) {
+        byDate.set(date, rec);
+      }
+    }
+    o.records = [...byDate.values()].sort((a, b) => b.date.localeCompare(a.date));
+    return o;
+  }
   if (o.type === "weight_report") {
     const rawAt = typeof o.measuredAt === "string" ? o.measuredAt.trim() : "";
-    if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(rawAt)) {
-      o.measuredAt = rawAt;
-    } else if (/^\d{4}-\d{2}-\d{2}$/.test(rawAt)) {
-      o.measuredAt = `${rawAt} 00:00`;
-    } else if (typeof o.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(o.date.trim())) {
-      o.measuredAt = `${o.date.trim()} 00:00`;
-    } else {
-      o.measuredAt = `${today} 00:00`;
-    }
+    const datePart = normalizeDate(rawAt, today) ?? normalizeDate(o.date, today) ?? today;
+    const timePart = normalizeTime(rawAt) ?? "00:00";
+    o.measuredAt = `${datePart} ${timePart}`;
   } else if (o.type === "sleep" || o.type === "activity" || o.type === "heart") {
-    const rawDate = typeof o.date === "string" ? o.date.trim() : "";
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
-      o.date = /^\d{4}-\d{2}-\d{2}/.test(rawDate) ? rawDate.slice(0, 10) : today;
-    }
+    o.date = normalizeDate(o.date, today) ?? today;
   }
   return o;
 }
@@ -93,7 +169,7 @@ export async function recognizeHealthImage(userId: number, imagePaths: string | 
     content.push({ type: "image_url", image_url: { url: await imageDataUrl(userId, p) } });
   }
   const out = await aiChat(userId, {
-    purpose: "vision", responseFormat: "json", maxTokens: 1200,
+    purpose: "vision", responseFormat: "json", maxTokens: 2500,
     messages: [{ role: "user", content }],
   });
   let r: ImportResult;
@@ -113,6 +189,22 @@ export async function saveImport(userId: number, item: ImportResult & { imagePat
       const date = item.measuredAt.slice(0, 10);
       await upsertWeight(userId, date, item.fields.weightKg, img ? "import" : "manual");
       await upsertBody(userId, date, `${item.measuredAt}:00`, item.fields, img);
+      return;
+    }
+    case "weight_history": {
+      const source = img ? "import" : "manual";
+      for (const r of item.records) {
+        await upsertWeight(userId, r.date, r.weightKg, source);
+        if (r.bmi != null || r.bodyFatPct != null) {
+          await upsertBody(
+            userId,
+            r.date,
+            `${r.date} ${r.time ?? "00:00"}:00`,
+            { weightKg: r.weightKg, ...(r.bmi != null ? { bmi: r.bmi } : {}), ...(r.bodyFatPct != null ? { bodyFatPct: r.bodyFatPct } : {}) },
+            img,
+          );
+        }
+      }
       return;
     }
     case "sleep":

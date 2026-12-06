@@ -4,7 +4,7 @@ import { ImportResult, saveImport } from "@/lib/server/import/health-image";
 import { errorResponse, HttpError } from "@/lib/server/errors";
 
 const Body = z.object({
-  items: z.array(z.intersection(ImportResult, z.object({ imagePath: z.string().nullable().optional() }))).min(1).max(20),
+  items: z.array(z.intersection(ImportResult, z.object({ imagePath: z.string().nullable().optional() }))).min(1).max(50),
 });
 
 export async function POST(req: Request) {
