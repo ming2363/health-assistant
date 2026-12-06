@@ -7,10 +7,10 @@ const Query = z.object({ purpose: z.enum(["vision", "text"]) });
 
 export async function GET(req: Request) {
   try {
-    await requireUser(req);
+    const me = await requireUser(req);
     const p = Query.safeParse(Object.fromEntries(new URL(req.url).searchParams));
     if (!p.success) throw new HttpError(400, "INVALID_INPUT");
-    return json({ models: await aiModels(p.data.purpose) });
+    return json({ models: await aiModels(p.data.purpose, me.userId) });
   } catch (e) {
     return errorResponse(e);
   }

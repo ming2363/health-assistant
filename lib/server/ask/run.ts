@@ -37,7 +37,7 @@ export function askStream(userId: number, sessionId: number, question: string, m
         let cur = model;
         let switches = 0;
         // 换模型：取列表里当前模型的下一个（只有一个时还是它）
-        const nextModel = async () => { const list = await aiModels("text"); const i = list.findIndex((m) => m.model === cur); return (list[(i + 1) % list.length] ?? list[0])?.model; };
+        const nextModel = async () => { const list = await aiModels("text", userId); const i = list.findIndex((m) => m.model === cur); return (list[(i + 1) % list.length] ?? list[0])?.model; };
         while (true) {
           const calls = new Map<number, { id: string; name: string; arguments: string }>();
           try {

@@ -113,7 +113,7 @@ export async function runRecognition(userId: number, mealId: number, input: { ph
         if (e instanceof HttpError && e.status === 429) throw e;
         last = e;
       }
-      const list = await aiModels(purpose);
+      const list = await aiModels(purpose, userId);
       if (n === 0 && !model) { const d = list.find((m) => m.isDefault); if (d) attempted.add(d.model); }
       const next = list.find((m) => !tried.has(m.model) && !attempted.has(m.model));
       if (!next) break;

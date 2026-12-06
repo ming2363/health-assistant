@@ -63,16 +63,17 @@ const modelCache = new Map<string, { at: number; models: ModelOption[] }>();
 const MODEL_TTL = 5 * 60_000;
 export type ModelOption = { model: string; label: string; isDefault: boolean };
 
-// 某用途可选的模型列表，缓存 5 分钟；出错返回空数组
-export async function aiModels(purpose: "text" | "vision" | "search"): Promise<ModelOption[]> {
-  const hit = modelCache.get(purpose);
+// 某用途可选的模型列表，缓存 5 分钟；出错返回空数组。带 userId 时由百宝箱按普通用户白名单过滤
+export async function aiModels(purpose: "text" | "vision" | "search", userId?: number): Promise<ModelOption[]> {
+  const key = `${purpose}:${userId ?? "all"}`;
+  const hit = modelCache.get(key);
   if (hit && Date.now() - hit.at < MODEL_TTL) return hit.models;
   let models: ModelOption[] = [];
   try {
-    const res = await fetch(`${env().TOOLBOX_INTERNAL_URL}/api/internal/ai/models?purpose=${purpose}`, { headers: headers() });
+    const res = await fetch(`${env().TOOLBOX_INTERNAL_URL}/api/internal/ai/models?purpose=${purpose}${userId ? `&userId=${userId}` : ""}`, { headers: headers() });
     if (res.ok) models = ((await res.json()).models ?? []) as ModelOption[];
   } catch { /* 取不到列表按没有备选处理 */ }
-  modelCache.set(purpose, { at: Date.now(), models });
+  modelCache.set(key, { at: Date.now(), models });
   return models;
 }
 
