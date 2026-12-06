@@ -5,13 +5,16 @@ import { HttpError } from "../errors";
 import { today } from "../time";
 import { WORKOUT_KINDS } from "../workout-detail";
 import { latestWeight, upsertWeight } from "../repo/weights";
-import { upsertSleep } from "../repo/metrics";
+import { mergeActivity, mergeBody, mergeSleep, type ActivityData, type BodyData } from "../repo/metrics";
 import { addManual, addWorkout, deleteManual, deleteWorkout } from "../repo/manual";
 import { addWater, deleteWater } from "../repo/water";
 import { getGoal, saveGoal } from "../repo/goal";
 
 const Date_ = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const Time = z.string().regex(/^\d{2}:\d{2}$/);
+const optNum = (min: number, max: number) => z.number().min(min).max(max).optional();
+// 多指标分组至少要给一个指标值，范围与导入页 health-image 保持一致
+const hasMetric = (o: Record<string, unknown>) => Object.entries(o).some(([k, v]) => k !== "g" && k !== "date" && k !== "time" && v != null);
 
 // 一条草稿操作＝卡片里一行可编辑记录；g 决定分组与落库方式
 export const DraftOp = z.discriminatedUnion("g", [
@@ -22,21 +25,38 @@ export const DraftOp = z.discriminatedUnion("g", [
   z.object({ g: z.literal("waist"), date: Date_, cm: z.number().min(30).max(200) }),
   z.object({ g: z.literal("water"), date: Date_, ml: z.number().int().min(50).max(5000) }),
   z.object({ g: z.literal("workout"), date: Date_, kind: z.enum(WORKOUT_KINDS), minutes: z.number().int().min(1).max(1440), kcal: z.number().int().min(0).max(10000) }),
+  z.object({
+    g: z.literal("activity"), date: Date_,
+    steps: optNum(0, 100000), activeKcal: optNum(0, 5000), distanceKm: optNum(0, 200), exerciseMin: optNum(0, 1440),
+    restingHr: optNum(30, 200), avgHr: optNum(30, 220), avgSpo2: optNum(70, 100), avgStress: optNum(0, 100),
+  }).refine(hasMetric),
+  z.object({
+    g: z.literal("body"), date: Date_, time: Time.optional(),
+    weightKg: optNum(25, 300), bmi: optNum(10, 60), bodyFatPct: optNum(2, 70), bodyScore: optNum(0, 100),
+    waterKg: optNum(5, 150), fatKg: optNum(0, 200), boneKg: optNum(0, 10), proteinKg: optNum(0, 50), muscleKg: optNum(5, 150), skeletalMuscleKg: optNum(5, 100), fatFreeKg: optNum(10, 200),
+    muscleRatePct: optNum(10, 100), waterPct: optNum(10, 100), proteinPct: optNum(5, 40), bonePct: optNum(1, 10), visceralFat: optNum(1, 60), bmrKcal: optNum(500, 4000),
+    waistHipRatio: optNum(0.4, 1.5), bodyAge: optNum(10, 100), heartRate: optNum(30, 220),
+  }).refine(hasMetric),
   z.object({ g: z.literal("goal"), targetWeight: z.number().min(25).max(300), planDays: z.number().int().min(7).max(3650) }),
   z.object({ g: z.literal("delete"), target: z.enum(["manual", "workout", "water"]), id: z.number().int().positive(), label: z.string().max(64) }),
 ]);
 export type DraftOp = z.infer<typeof DraftOp>;
 export const DraftOps = z.array(DraftOp).min(1).max(500);
 
+// 多指标操作落库前去掉分组/日期/时间键和空值，避免把同日旧指标覆盖成空
+const metricData = (op: Record<string, unknown>) => Object.fromEntries(Object.entries(op).filter(([k, v]) => !["g", "date", "time"].includes(k) && v != null));
+
 async function applyOp(userId: number, op: DraftOp) {
   switch (op.g) {
     case "weight": return upsertWeight(userId, op.date, op.kg, "manual");
-    case "sleep": return upsertSleep(userId, op.date, { totalMin: op.totalMin }, null);
+    case "sleep": return mergeSleep(userId, op.date, { totalMin: op.totalMin });
     case "bp": return addManual(userId, { type: "bp", measuredAt: `${op.date} ${op.time ?? "08:00"}`, v1: op.sys, v2: op.dia, context: null });
     case "glucose": return addManual(userId, { type: "glucose", measuredAt: `${op.date} ${op.time ?? "08:00"}`, v1: op.value, v2: null, context: op.context ?? null });
     case "waist": return addManual(userId, { type: "waist", measuredAt: `${op.date} 08:00`, v1: op.cm, v2: null, context: null });
     case "water": return addWater(userId, op.date, op.ml);
     case "workout": return addWorkout(userId, { date: op.date, kind: op.kind, minutes: op.minutes, kcal: op.kcal, detail: null });
+    case "activity": return mergeActivity(userId, op.date, metricData(op) as ActivityData, null);
+    case "body": return mergeBody(userId, op.date, `${op.date} ${op.time ?? "08:00"}`, metricData(op) as Partial<BodyData>);
     case "goal": {
       const [goal, weight] = await Promise.all([getGoal(userId), latestWeight(userId)]);
       await saveGoal(userId, { startDate: goal?.startDate ?? today(), startWeight: goal?.startWeight ?? weight?.kg ?? op.targetWeight, targetWeight: op.targetWeight, planDays: op.planDays });

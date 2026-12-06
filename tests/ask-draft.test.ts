@@ -7,6 +7,7 @@ import { applyDraft, createDraft, getDraft, parseOps } from "@/lib/server/ask/dr
 import { runWriteTool } from "@/lib/server/ask/write-tools";
 import { addManual, addWorkout } from "@/lib/server/repo/manual";
 import { addWater } from "@/lib/server/repo/water";
+import { mergeActivity, upsertBody, upsertSleep } from "@/lib/server/repo/metrics";
 import { getGoal } from "@/lib/server/repo/goal";
 import { POST as createSessionApi } from "@/app/api/ask/sessions/route";
 import { GET as getSessionApi } from "@/app/api/ask/sessions/[id]/route";
@@ -22,6 +23,7 @@ let round = 0;
 const req = (tok: string, m: string, body?: unknown) => new Request("http://x", { method: m, headers: { cookie: `tb_session=${tok}`, "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
 const params = (id: number) => ({ params: Promise.resolve({ id: String(id) }) });
 const rowsOf = async (table: string, userId = 7) => (await database().query<any[]>(`SELECT * FROM ${table} WHERE user_id = ?`, [userId]))[0];
+const jd = (v: unknown) => (typeof v === "string" ? JSON.parse(v) : v) as Record<string, any>;
 
 // 第 1 轮调用指定工具，第 2 轮给出正文（content 为空则不说话）
 function toolThenSay(name: string, args: unknown, content: string) {
@@ -131,5 +133,45 @@ describe("问答写入草稿", () => {
     expect(w.draft).toMatchObject({ kind: "delete" });
     expect((await confirm(req("t", "POST"), params(w.draft!.id))).status).toBe(200);
     expect(await rowsOf("manual_metrics")).toHaveLength(0);
+  });
+
+  it("activity/body 草稿确认后落库，与同日已导入数据合并且保留截图", async () => {
+    const date = "2026-12-01";
+    await mergeActivity(7, date, { steps: 6000, restingHr: 58 }, "/img/act.jpg");
+    await upsertBody(7, date, `${date} 07:30`, { weightKg: 72.6, bodyFatPct: 22.4, muscleKg: 50.1 }, "/img/body.jpg");
+    const rows = [{ g: "activity", date, steps: 9200, avgSpo2: 97 }, { g: "body", date, time: "08:10", bodyFatPct: 21.8, visceralFat: 9 }];
+    f = await startFakeToolbox({ users: { t: ME }, stream: toolThenSay("propose_import", { rows }, "发现了这些数据，请在卡片里核对确认。") });
+    const { id } = await (await createSessionApi(req("t", "POST"))).json();
+    const text = await (await ask(req("t", "POST", { text: "粘贴一段含步数和体脂的对话" }), params(id))).text();
+    expect(text).toContain("提取了：日常活动、身体成分");
+    const { messages } = await (await getSessionApi(req("t", "GET"), params(id))).json();
+    const d = messages[1].drafts[0];
+    expect((await confirm(req("t", "POST"), params(d.id))).status).toBe(200);
+    const act = (await rowsOf("activities"))[0];
+    expect(jd(act.data)).toMatchObject({ steps: 9200, restingHr: 58, avgSpo2: 97 });
+    expect(act.image_path).toBe("/img/act.jpg");
+    const body = (await rowsOf("body_compositions"))[0];
+    expect(jd(body.data)).toMatchObject({ weightKg: 72.6, muscleKg: 50.1, bodyFatPct: 21.8, visceralFat: 9 });
+    expect(body.image_path).toBe("/img/body.jpg");
+    const [bt] = (await database().query<any[]>("SELECT DATE_FORMAT(measured_at, '%H:%i') AS t FROM body_compositions WHERE user_id = 7"))[0];
+    expect(bt.t).toBe("08:10");
+  });
+
+  it("sleep 草稿只改总时长，保留已导入的分期详情和截图", async () => {
+    const date = "2026-12-01";
+    await upsertSleep(7, date, { totalMin: 400, deepMin: 90, lightMin: 210, avgHr: 55 }, "/img/sleep.jpg");
+    await applyDraft(7, parseOps([{ g: "sleep", date, totalMin: 450 }]));
+    const s = (await rowsOf("sleeps"))[0];
+    expect(s.total_min).toBe(450);
+    expect(jd(s.data)).toMatchObject({ totalMin: 450, deepMin: 90, lightMin: 210, avgHr: 55 });
+    expect(s.image_path).toBe("/img/sleep.jpg");
+  });
+
+  it("activity/body 缺指标或超范围被拒", async () => {
+    const date = "2026-12-01";
+    expect(() => parseOps([{ g: "activity", date }])).toThrow();
+    expect(() => parseOps([{ g: "body", date, time: "08:00" }])).toThrow();
+    expect(() => parseOps([{ g: "body", date, weightKg: 500 }])).toThrow();
+    expect(() => parseOps([{ g: "activity", date, steps: 8000 }])).not.toThrow();
   });
 });

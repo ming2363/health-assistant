@@ -2,14 +2,14 @@
 import Link from "next/link";
 import { useState } from "react";
 import { api } from "@/components/api";
-import { DRAFT_GROUPS } from "@/lib/calc/draft-groups";
+import { DRAFT_GROUPS, MULTI_FIELDS } from "@/lib/calc/draft-groups";
 import { WORKOUT_KINDS } from "@/lib/server/workout-detail";
 
 export type DraftOp = Record<string, any>;
 export type Draft = { id: number; kind: "import" | "goal" | "delete"; ops: DraftOp[]; status: "pending" | "confirmed" | "cancelled" };
 
-// 数值字段提交前转 number，其余保持字符串；空的可选项（time/context）直接去掉
-const NUM = new Set(["kg", "totalMin", "sys", "dia", "value", "cm", "ml", "minutes", "kcal", "targetWeight", "planDays"]);
+// 数值字段提交前转 number，其余保持字符串
+const NUM = new Set(["kg", "totalMin", "sys", "dia", "value", "cm", "ml", "minutes", "kcal", "targetWeight", "planDays", ...Object.values(MULTI_FIELDS).flat().map(([k]) => k)]);
 const FIELD: Record<string, string> = { weight: "kg", sleep: "totalMin", glucose: "value", waist: "cm", water: "ml" };
 const UNIT: Record<string, string> = { weight: "kg", sleep: "分钟", glucose: "mmol/L", waist: "cm", water: "ml" };
 
@@ -39,7 +39,7 @@ export function DraftCard({ draft, onDone }: { draft: Draft; onDone: (s: "confir
   const toOps = () => rows.map((r) => {
     const o: DraftOp = {};
     for (const [k, v] of Object.entries(r)) {
-      if ((v === "" || v == null) && (k === "time" || k === "context")) continue;
+      if ((v === "" || v == null) && k !== "g" && k !== "date") continue;
       o[k] = NUM.has(k) ? Number(v) : v;
     }
     return o;
@@ -78,6 +78,10 @@ export function DraftCard({ draft, onDone }: { draft: Draft; onDone: (s: "confir
                     <span className="pair"><input className="n" value={r.kcal} onChange={(e) => upd(i, "kcal", e.target.value)} aria-label="消耗" /><span className="u">千卡</span></span>
                   </>) : g === "bp" ? (<>
                     <span className="pair"><input className="n" value={r.sys} onChange={(e) => upd(i, "sys", e.target.value)} aria-label="收缩压" /><span className="u">/</span><input className="n" value={r.dia} onChange={(e) => upd(i, "dia", e.target.value)} aria-label="舒张压" /><span className="u">mmHg</span></span>
+                  </>) : MULTI_FIELDS[g] ? (<>
+                    {MULTI_FIELDS[g].filter(([k]) => r[k] != null).map(([k, label, unit]) => (
+                      <span className="pair" key={k}><span className="u">{label}</span><input className={`n${k === "steps" || k === "bmrKcal" ? " w" : ""}`} value={r[k]} onChange={(e) => upd(i, k, e.target.value)} aria-label={label} />{unit && <span className="u">{unit}</span>}</span>
+                    ))}
                   </>) : (<>
                     <span className="pair"><input className="n" value={r[FIELD[g]!]} onChange={(e) => upd(i, FIELD[g]!, e.target.value)} aria-label={meta.name} /><span className="u">{UNIT[g]}</span></span>
                   </>)}

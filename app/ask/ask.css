@@ -82,6 +82,7 @@
 .dr .d{width:98px}
 .dr .t{width:56px}
 .dr .n{width:48px;text-align:right}
+.dr .n.w{width:64px}
 .dr .k{width:84px}
 .dr .pair{display:inline-flex;align-items:center;gap:5px;flex:none}
 .dr .u{font-size:12px;color:var(--label2);flex:none}
