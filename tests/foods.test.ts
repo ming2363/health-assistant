@@ -7,6 +7,7 @@ import { database } from "@/lib/server/db";
 import map from "@/foodlib/ingredient_map.json";
 import { GET } from "@/app/api/foods/search/route";
 import { startFakeToolbox } from "./helpers/fake-toolbox";
+import { resetDb } from "./helpers/db";
 
 const row = (r: Partial<FoodRow> & { id: string; name: string }): FoodRow => ({ source: "cn_fct6", nameZh: null, nameEn: null, kind: "food", score: 1, ...r });
 
@@ -164,5 +165,48 @@ describe("中式份量", () => {
   it("mergePortions：库条目在前、中式在后，按克数去重，最多 4 个", () => {
     const m = mergePortions([{ label: "1 cup", grams: 100 }, { label: "半碗", grams: 80 }], "米饭");
     expect(m).toEqual([{ label: "1 cup", grams: 100 }, { label: "半碗", grams: 80 }, { label: "中碗", grams: 150 }, { label: "大碗", grams: 220 }]);
+  });
+});
+
+describe("食物语义搜索兜底", () => {
+  const vec = (a: number[]) => Buffer.from(new Float32Array(a).buffer);
+  const seed = async () => {
+    await database().query("DELETE FROM food_embeddings");
+    await database().query("INSERT INTO food_embeddings (food_id, vec) VALUES ?", [[
+      ["cn_fct6:063910", vec([1, 0, 0, 0])],   // 草莓［洋莓，凤阳草莓］
+      ["cn_fct6:011101", vec([0, 1, 0, 0])],
+    ]]);
+  };
+
+  it("关键词无结果时按向量余弦召回；低于阈值不返回", async () => {
+    await resetDb();
+    await seed();
+    const fake = await startFakeToolbox({
+      users: { t: { userId: 1, username: "u", nickname: "u", role: "user" } },
+      embed: (body) => [body.inputs[0].text === "士多啤梨" ? [0.95, 0.1, 0, 0] : [0, 0, 1, 0]],
+    });
+    const q = (s: string) => new Request(`http://x/api/foods/search?q=${encodeURIComponent(s)}`, { headers: { cookie: "tb_session=t" } });
+    const hit = await (await GET(q("士多啤梨"))).json();
+    expect(hit.foods.length).toBeGreaterThan(0);
+    expect(hit.foods[0].id).toBe("cn_fct6:063910");
+    expect((await (await GET(q("完全不相关"))).json()).foods).toEqual([]);
+    await fake.close();
+    await database().query("DELETE FROM food_embeddings");
+  });
+
+  it("关键词有结果时不调向量；向量服务挂了不影响空结果返回", async () => {
+    await resetDb();
+    await seed();
+    const fake = await startFakeToolbox({
+      users: { t: { userId: 1, username: "u", nickname: "u", role: "user" } },
+      embed: () => ({ status: 502, code: "AI_UNAVAILABLE" }),
+    });
+    const q = (s: string) => new Request(`http://x/api/foods/search?q=${encodeURIComponent(s)}`, { headers: { cookie: "tb_session=t" } });
+    const kw = await (await GET(q("米饭"))).json();
+    expect(kw.foods.length).toBeGreaterThan(0);
+    expect(fake.calls.filter((c) => c.path === "/api/internal/ai/embed")).toHaveLength(0);
+    expect((await (await GET(q("士多啤梨"))).json()).foods).toEqual([]);
+    await fake.close();
+    await database().query("DELETE FROM food_embeddings");
   });
 });
