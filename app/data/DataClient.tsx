@@ -329,7 +329,7 @@ export function DataClient() {
             ) : <Empty />}
           </section>
           <section id="manual" className="span-2">
-            <div className="sec-h"><h2>手动记录</h2><button className="link" onClick={(e) => setMenuAnchor(e.currentTarget.getBoundingClientRect())}>记录</button></div>
+            <div className="sec-h"><h2>手动记录</h2><Link className="link" href="/workouts" style={{ marginLeft: "auto" }}>运动</Link><button className="link" onClick={(e) => setMenuAnchor(e.currentTarget.getBoundingClientRect())}>记录</button></div>
             {manual.length || workouts.length ? (
               <div className="group">
                 {manual.map((m) => (

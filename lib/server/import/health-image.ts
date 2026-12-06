@@ -5,6 +5,8 @@ import { imageDataUrl } from "../storage";
 import { today as todayStr } from "../time";
 import { upsertWeight } from "../repo/weights";
 import { mergeActivity, upsertBody, upsertSleep } from "../repo/metrics";
+import { addWorkout } from "../repo/manual";
+import { WorkoutDetailSchema, WORKOUT_KINDS } from "../workout-detail";
 
 const num = (min: number, max: number) => z.number().min(min).max(max).optional();
 const Date_ = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -38,6 +40,7 @@ export const ImportResult = z.discriminatedUnion("type", [
   z.object({ type: z.literal("sleep"), date: Date_, fields: Sleep }),
   z.object({ type: z.literal("activity"), date: Date_, fields: Activity }),
   z.object({ type: z.literal("heart"), date: Date_, fields: Activity }),
+  z.object({ type: z.literal("workout"), date: Date_, kind: z.enum(WORKOUT_KINDS), minutes: z.number().int().min(1).max(1440), kcal: z.number().int().min(0).max(10000), detail: WorkoutDetailSchema.optional() }),
   z.object({ type: z.literal("unknown") }),
 ]);
 export type ImportResult = z.infer<typeof ImportResult>;
@@ -49,12 +52,16 @@ const PROMPT = (today: string) => `识别这张健康类 App 页面的类型并�
 - sleep（睡眠日视图，date 用起床那天）：{"type":"sleep","date":"YYYY-MM-DD","fields":{"totalMin":总分钟,"score","bedTime":"HH:mm","wakeTime":"HH:mm","deepMin","lightMin","remMin","awakeCount","awakeMin","efficiencyPct","avgHr","avgSpo2","avgResp"}}
 - activity（步数与运动）：{"type":"activity","date":"YYYY-MM-DD","fields":{"steps","activeKcal","distanceKm","exerciseMin"}}
 - heart（心率 / 血氧 / 压力）：{"type":"heart","date":"YYYY-MM-DD","fields":{"restingHr","avgHr","avgSpo2","avgStress"}}
+- workout（单次运动记录详情页，如跑步/游泳/骑行/力量训练，含时长、距离、配速、心率区间、分段、步频、训练效果等）：{"type":"workout","date":"YYYY-MM-DD","kind":"跑步","minutes":整数分钟,"kcal":活动消耗千卡,"detail":{"name":"室内跑步","time":"HH:mm","seconds":总秒数,"main":{"v":"5.29","u":"公里"},"kcalTotal":总消耗,"steps":步数,"hr":{"avg":平均心率,"max":最大心率},"zones":[热身,燃脂,有氧,无氧,极限五个区间秒数],"pace":{"avg":平均配速秒,"best":最快配速秒,"per":"公里"},"splits":[每公里配速秒],"cadence":{"avg","max"},"stride":{"avg厘米","max厘米"},"swim":{"stroke":"蛙泳","laps":趟数,"strokes":划水次数,"rateAvg","rateMax","swolfAvg","swolfBest"},"laps":[{"s":每趟秒,"swolf"}],"effect":{"aer":{"v":0到5,"t":"改善"},"ana":{"v","t"}},"load":训练负荷,"rec":恢复小时,"vit":元气值,"series":{"hr":[逐点心率],"pace":[逐点配速秒],"cadence":[逐点步频],"speed":[逐点速度公里每小时]}}}
 - 都不是：{"type":"unknown"}
 规则：
 1. 若截图里有 2 条及以上不同日期的体重记录，优先输出 weight_history 并逐条完整提取；只有单条体重详情时输出 weight_report。
 2. 体重统一换算为公斤（kg）：图中若是「斤」除以 2，若是「lb/磅」乘以 0.4536，保留 1 位小数。
 3. 只填图中明确出现的数值，没出现的字段省略（不要填 null）；「标准体重」「体重控制」等建议性内容不提取；百分比只填数字。
-4. 缺年份时（如 11月28日、11/28），若月日晚于今天（${today.slice(5)}）则按去年（${Number(today.slice(0, 4)) - 1}），否则按今年（${today.slice(0, 4)}）；单次报告图中未标具体时间时 measuredAt 填 "${today} 00:00"。`;
+4. 缺年份时（如 11月28日、11/28），若月日晚于今天（${today.slice(5)}）则按去年（${Number(today.slice(0, 4)) - 1}），否则按今年（${today.slice(0, 4)}）；单次报告图中未标具体时间时 measuredAt 填 "${today} 00:00"。
+5. workout 的 kind 只能是 快走/跑步/骑行/力量训练/游泳/跳绳/瑜伽/徒步/球类/其他 之一（「室内跑步」归跑步、「泳池游泳」归游泳、「哑铃」归力量训练）；minutes 按总时长四舍五入到分钟，kcal 取活动消耗（非总消耗）。
+6. workout 的 detail 只填图中出现的指标；配速统一换算成整数秒（秒/公里 或 秒/100米）；zones 固定按热身/燃脂/有氧/无氧/极限顺序填秒数。
+7. 若运动页含心率/配速/步频/速度曲线图，沿时间轴均匀采样约 30 个点填入 detail.series 对应数组（读不到的曲线省略）；没有曲线图就不要输出 series。`;
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
@@ -99,6 +106,36 @@ function toFiniteNumber(v: unknown): number | undefined {
     return Number.isFinite(n) ? n : undefined;
   }
   return undefined;
+}
+
+// 运动名称归一到固定类型（「室内跑步」→跑步、「哑铃」→力量训练）
+function mapWorkoutKind(raw: unknown): string {
+  const s = typeof raw === "string" ? raw : "";
+  if ((WORKOUT_KINDS as readonly string[]).includes(s)) return s;
+  if (/徒步/.test(s)) return "徒步";
+  if (/跑/.test(s)) return "跑步";
+  if (/游|泳/.test(s)) return "游泳";
+  if (/骑|单车/.test(s)) return "骑行";
+  if (/走/.test(s)) return "快走";
+  if (/力量|哑铃|杠铃|器械/.test(s)) return "力量训练";
+  if (/绳/.test(s)) return "跳绳";
+  if (/瑜伽/.test(s)) return "瑜伽";
+  if (/球/.test(s)) return "球类";
+  return "其他";
+}
+
+// 递归去掉模型输出里的 null/空串，避免可选字段被 null 顶掉
+function stripNulls(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(stripNulls).filter((x) => x !== null && x !== undefined);
+  if (v && typeof v === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [k, val] of Object.entries(v as Record<string, unknown>)) {
+      if (val === null || val === undefined || val === "") continue;
+      out[k] = stripNulls(val);
+    }
+    return out;
+  }
+  return v;
 }
 
 // 兼容模型输出的 Markdown 代码块、null 空字段、多种日期格式及历史体重列表
@@ -146,6 +183,12 @@ export function normalizeRawImport(raw: unknown, today = todayStr()): unknown {
     o.measuredAt = `${datePart} ${timePart}`;
   } else if (o.type === "sleep" || o.type === "activity" || o.type === "heart") {
     o.date = normalizeDate(o.date, today) ?? today;
+  } else if (o.type === "workout") {
+    o.date = normalizeDate(o.date, today) ?? today;
+    o.kind = mapWorkoutKind(o.kind);
+    const min = toFiniteNumber(o.minutes); if (min != null) o.minutes = Math.round(min);
+    const kc = toFiniteNumber(o.kcal); if (kc != null) o.kcal = Math.round(kc);
+    if (o.detail && typeof o.detail === "object") o.detail = stripNulls(o.detail);
   }
   return o;
 }
@@ -212,6 +255,9 @@ export async function saveImport(userId: number, item: ImportResult & { imagePat
     case "activity":
     case "heart":
       return mergeActivity(userId, item.date, item.fields, img);
+    case "workout":
+      await addWorkout(userId, { date: item.date, kind: item.kind, minutes: item.minutes, kcal: item.kcal, detail: item.detail ?? null });
+      return;
     default:
       throw new HttpError(400, "INVALID_INPUT");
   }

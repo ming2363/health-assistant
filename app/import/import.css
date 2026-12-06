@@ -75,3 +75,5 @@
 @media (min-width:1024px){
   .import-layout{grid-template-columns:360px minmax(0,1fr)}
 }
+
+.wo-import-sum{padding:12px 16px;font-size:13px;color:var(--label2);border-top:.5px solid var(--sep)}

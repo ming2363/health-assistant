@@ -7,14 +7,16 @@ import { DateInput } from "@/components/DateInput";
 import { Shell } from "@/components/Shell";
 import { today } from "@/lib/server/time";
 import type { ImportResult } from "@/lib/server/import/health-image";
+import { WORKOUT_KINDS, type WorkoutDetail } from "@/lib/server/workout-detail";
 import "./import.css";
 
-type TypeKey = "weight_report" | "weight_history" | "sleep" | "activity" | "heart";
-type SingleTypeKey = Exclude<TypeKey, "weight_history">;
+type TypeKey = "weight_report" | "weight_history" | "sleep" | "activity" | "heart" | "workout";
+type SingleTypeKey = Exclude<TypeKey, "weight_history" | "workout">;
 type HistoryRow = { key: number; date: string; time: string; weightKg: string; bmi: string; bodyFatPct: string };
 type Item =
   | { type: SingleTypeKey; date: string; time: string; fields: Record<string, string> }
-  | { type: "weight_history"; records: HistoryRow[] };
+  | { type: "weight_history"; records: HistoryRow[] }
+  | { type: "workout"; date: string; kind: string; minutes: string; kcal: string; detail: WorkoutDetail | null };
 
 type Task = {
   id: number;
@@ -34,9 +36,10 @@ const TYPE_LABEL: Record<TypeKey, string> = {
   sleep: "睡眠",
   activity: "步数与运动",
   heart: "心率血氧",
+  workout: "运动记录",
 };
 
-// 各单日类型字段：中文名与单位，识别结果与手动填写共用
+// 各单日类型字段：中文名与单位，识别结果与手动填写共用（运动记录走独立编辑块）
 const FIELDS: Record<SingleTypeKey, Array<[string, string, string?]>> = {
   weight_report: [["weightKg", "体重", "公斤"], ["bmi", "BMI"], ["bodyFatPct", "体脂率", "%"], ["bodyScore", "身体得分", "分"], ["waterKg", "体水分量", "公斤"], ["fatKg", "脂肪量", "公斤"], ["boneKg", "骨盐量", "公斤"], ["proteinKg", "蛋白质量", "公斤"], ["muscleKg", "肌肉量", "公斤"], ["skeletalMuscleKg", "骨骼肌量", "公斤"], ["fatFreeKg", "去脂体重", "公斤"], ["muscleRatePct", "肌肉率", "%"], ["waterPct", "身体水分", "%"], ["proteinPct", "蛋白质率", "%"], ["bonePct", "骨盐率", "%"], ["visceralFat", "内脏脂肪等级"], ["bmrKcal", "基础代谢", "千卡"], ["waistHipRatio", "推测腰臀比"], ["bodyAge", "身体年龄", "岁"], ["heartRate", "心率", "次/分"]],
   sleep: [["totalMin", "总时长", "分"], ["score", "评分"], ["bedTime", "入睡"], ["wakeTime", "起床"], ["deepMin", "深睡", "分"], ["lightMin", "浅睡", "分"], ["remMin", "快速眼动", "分"], ["awakeCount", "清醒次数"], ["awakeMin", "清醒时长", "分"], ["efficiencyPct", "睡眠效率", "%"], ["avgHr", "平均心率", "次/分"], ["avgSpo2", "平均血氧", "%"], ["avgResp", "平均呼吸", "次/分"]],
@@ -65,6 +68,7 @@ function toItem(r: ImportResult): Item {
   }
   if (r.type === "weight_report") return { type: r.type, date: r.measuredAt.slice(0, 10), time: r.measuredAt.slice(11), fields: toStr(r.fields) };
   if (r.type === "unknown") throw new Error("NOT_RECOGNIZED");
+  if (r.type === "workout") return { type: "workout", date: r.date, kind: r.kind, minutes: String(r.minutes), kcal: String(r.kcal), detail: r.detail ?? null };
   return { type: r.type, date: r.date, time: "", fields: toStr(r.fields) };
 }
 
@@ -73,6 +77,13 @@ function validHistoryRows(rows: HistoryRow[]) {
 }
 
 function toPayload(item: Item): ImportResult {
+  if (item.type === "workout") {
+    return {
+      type: "workout", date: item.date, kind: item.kind as (typeof WORKOUT_KINDS)[number],
+      minutes: Math.max(1, Math.round(Number(item.minutes) || 0)), kcal: Math.max(0, Math.round(Number(item.kcal) || 0)),
+      ...(item.detail ? { detail: item.detail } : {}),
+    };
+  }
   if (item.type === "weight_history") {
     return {
       type: "weight_history",
@@ -92,6 +103,7 @@ function toPayload(item: Item): ImportResult {
 const count = (item: Item | null) => {
   if (!item) return 0;
   if (item.type === "weight_history") return validHistoryRows(item.records).length;
+  if (item.type === "workout") return 1;
   return Object.values(item.fields).filter((v) => v !== "").length;
 };
 
@@ -104,10 +116,23 @@ function itemSubtitle(item: Item): string {
     if (!dates.length) return "未填写日期";
     return dates.length === 1 ? dates[0]! : `${dates[0]} ~ ${dates[dates.length - 1]}`;
   }
+  if (item.type === "workout") return item.date;
   return `${item.date}${item.time ? ` ${item.time}` : ""}`;
 }
 
 const chev = <svg className="chev" viewBox="0 0 7 12" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round"><path d="M1 1l5 5-5 5" /></svg>;
+
+const fmtPace = (s: number) => `${Math.floor(s / 60)}'${String(s % 60).padStart(2, "0")}"`;
+function workoutSummary(d: WorkoutDetail): string {
+  const bits: string[] = [];
+  if (d.main) bits.push(`${d.main.v} ${d.main.u}`);
+  if (d.hr) bits.push(`平均心率 ${d.hr.avg}`);
+  if (d.pace) bits.push(`平均配速 ${fmtPace(d.pace.avg)}/${d.pace.per}`);
+  if (d.swim?.stroke) bits.push(d.swim.stroke);
+  if (d.effect?.aer) bits.push(`有氧效果 ${d.effect.aer.v}`);
+  if (d.series?.hr?.length) bits.push(`心率曲线 ${d.series.hr.length} 点`);
+  return bits.join(" · ");
+}
 
 export function ImportClient() {
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -150,6 +175,7 @@ export function ImportClient() {
   }
 
   function makeEmptyItem(type: TypeKey): Item {
+    if (type === "workout") return { type: "workout", date: today(), kind: "跑步", minutes: "30", kcal: "", detail: null };
     if (type === "weight_history") {
       return {
         type: "weight_history",
@@ -202,13 +228,17 @@ export function ImportClient() {
   }
 
   function editField(k: string, v: string) {
-    if (!cur?.item || cur.item.type === "weight_history") return;
+    if (!cur?.item || cur.item.type === "weight_history" || cur.item.type === "workout") return;
     patch(cur.id, { item: { ...cur.item, fields: { ...cur.item.fields, [k]: v } } });
   }
   function editDate(v: string) {
-    if (!cur?.item || cur.item.type === "weight_history") return;
+    if (!cur?.item || cur.item.type === "weight_history" || cur.item.type === "workout") return;
     if (cur.item.type === "weight_report") patch(cur.id, { item: { ...cur.item, date: v.slice(0, 10), time: v.slice(11) } });
     else patch(cur.id, { item: { ...cur.item, date: v } });
+  }
+  function editWorkout(p: Partial<{ date: string; kind: string; minutes: string; kcal: string }>) {
+    if (!cur?.item || cur.item.type !== "workout") return;
+    patch(cur.id, { item: { ...cur.item, ...p } });
   }
   function editHistoryRow(rowKey: number, p: Partial<HistoryRow>) {
     if (!cur?.item || cur.item.type !== "weight_history") return;
@@ -251,7 +281,7 @@ export function ImportClient() {
     });
   }
 
-  const singleItem = cur?.item && cur.item.type !== "weight_history" ? cur.item : null;
+  const singleItem = cur?.item && cur.item.type !== "weight_history" && cur.item.type !== "workout" ? cur.item : null;
   const allFields = singleItem ? FIELDS[singleItem.type] : [];
   const filledKeys = singleItem ? Object.keys(singleItem.fields) : [];
   const shownFields: Array<[string, string, string?]> = !singleItem
@@ -394,6 +424,14 @@ export function ImportClient() {
                   <div className="wh-foot">
                     <button type="button" className="link" onClick={addHistoryRow}>+ 添加一条历史体重</button>
                   </div>
+                </div>
+              ) : cur.item.type === "workout" ? (
+                <div className="fields-grid" style={{ borderTop: cur.preview ? ".5px solid var(--sep)" : undefined }}>
+                  <div className="field"><label>日期</label><DateInput value={cur.item.date} onChange={(v) => editWorkout({ date: v })} ariaLabel="日期" /></div>
+                  <div className="field"><label>类型</label><select value={cur.item.kind} onChange={(e) => editWorkout({ kind: e.target.value })}>{WORKOUT_KINDS.map((k) => <option key={k} value={k}>{k}</option>)}</select></div>
+                  <div className="field"><label>时长</label><input type="text" inputMode="numeric" className="num" value={cur.item.minutes} onChange={(e) => editWorkout({ minutes: e.target.value })} /><span className="unit">分钟</span></div>
+                  <div className="field"><label>消耗</label><input type="text" inputMode="numeric" className="num" value={cur.item.kcal} onChange={(e) => editWorkout({ kcal: e.target.value })} /><span className="unit">千卡</span></div>
+                  {cur.item.detail && workoutSummary(cur.item.detail) && <div className="wo-import-sum">已提取 {workoutSummary(cur.item.detail)}</div>}
                 </div>
               ) : (
                 <div className="fields-grid" style={{ borderTop: cur.preview ? ".5px solid var(--sep)" : undefined }}>
