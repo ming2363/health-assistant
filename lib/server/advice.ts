@@ -1,13 +1,11 @@
 import { z } from "zod";
 import { aiChat } from "./toolbox";
 import { HttpError } from "./errors";
-import { buildHealthSnapshot } from "./ask/tools";
 import type { AdviceItem } from "./repo/advice";
 
 const Out = z.object({ items: z.array(z.object({ title: z.string().min(2).max(20), detail: z.string().min(4).max(120) })).min(3).max(5) });
 
-export async function generateAdvice(userId: number, date: string): Promise<AdviceItem[]> {
-  const snap = await buildHealthSnapshot(userId, date);
+export async function generateAdvice(userId: number, snap: unknown): Promise<AdviceItem[]> {
   const out = await aiChat(userId, {
     purpose: "text", responseFormat: "json", maxTokens: 800,
     messages: [

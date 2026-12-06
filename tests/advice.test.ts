@@ -4,6 +4,9 @@ import { startFakeToolbox } from "./helpers/fake-toolbox";
 import { saveProfile } from "@/lib/server/repo/profile";
 import { saveGoal } from "@/lib/server/repo/goal";
 import { upsertWeight } from "@/lib/server/repo/weights";
+import { addWater } from "@/lib/server/repo/water";
+import { addManual } from "@/lib/server/repo/manual";
+import { today } from "@/lib/server/time";
 import { GET, POST } from "@/app/api/advice/route";
 
 const ME = { userId: 7, username: "zm", nickname: "张明", role: "user" as const };
@@ -34,5 +37,30 @@ describe("总体建议", () => {
     const prompt = JSON.stringify(f.calls.find((c) => c.path === "/api/internal/ai/chat")!.body.messages);
     expect(prompt).toContain("75.6");
     expect(prompt).toContain("70");
+  });
+
+  it("数据变化后自动重新生成，血压和喝水进入建议输入", async () => {
+    await GET(req("GET"));
+    await addManual(7, { type: "bp", measuredAt: `${today()} 09:00`, v1: 128, v2: 82, context: null });
+    await addWater(7, today(), 500);
+    await GET(req("GET"));
+    const chats = f.calls.filter((c) => c.path === "/api/internal/ai/chat");
+    expect(chats).toHaveLength(2);
+    const prompt = JSON.stringify(chats[1]!.body.messages);
+    expect(prompt).toContain("128");
+    expect(prompt).toContain("waterToday");
+    // 数据没再变就不重复生成
+    await GET(req("GET"));
+    expect(f.calls.filter((c) => c.path === "/api/internal/ai/chat")).toHaveLength(2);
+  });
+
+  it("AI 暂时不可用时退回旧建议", async () => {
+    const first = await (await GET(req("GET"))).json();
+    f.close();
+    f = await startFakeToolbox({ users: { t: ME }, chat: () => ({ status: 429, code: "GLOBAL_BUDGET_EXCEEDED" }) });
+    await addWater(7, today(), 300);
+    const r = await GET(req("GET"));
+    expect(r.status).toBe(200);
+    expect((await r.json()).items).toEqual(first.items);
   });
 });

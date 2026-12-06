@@ -5,6 +5,7 @@ import { latestWeight, weightSeries } from "../repo/weights";
 import { activitySeries, latestBody, sleepSeries } from "../repo/metrics";
 import { mealsBetween } from "../repo/meals";
 import { manualBetween, workoutsBetween } from "../repo/manual";
+import { waterOfDay } from "../repo/water";
 import { getCheckup, listCheckups } from "../repo/checkups";
 import { addDays, today } from "../time";
 import { goalProgress } from "@/lib/calc/goal";
@@ -52,10 +53,14 @@ export async function nutritionSummary(userId: number, days: number, date = toda
 // 建议与问答共用的数据快照：小体量、只含汇总
 export async function buildHealthSnapshot(userId: number, date = today()) {
   const [profile, goal, weight, body] = await Promise.all([getProfile(userId), getGoal(userId), latestWeight(userId), latestBody(userId)]);
+  const from = dayBefore(date, 6);
+  const manual = await manualBetween(userId, from, date);
   return {
     date, profile, goal: goal && weight ? { ...goal, ...goalProgress(goal, weight.kg, date) } : goal, currentWeight: weight,
     weight30: await weightTrend(userId, 30, date), body: body?.data ?? null,
     sleep7: await sleepSummary(userId, 7, date), activity7: await activitySummary(userId, 7, date), nutrition7: await nutritionSummary(userId, 7, date),
+    manual7: { bp: manual.filter((r) => r.type === "bp"), glucose: manual.filter((r) => r.type === "glucose"), waist: manual.filter((r) => r.type === "waist"), workouts: await workoutsBetween(userId, from, date) },
+    waterToday: (await waterOfDay(userId, date)).total,
   };
 }
 
