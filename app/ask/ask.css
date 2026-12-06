@@ -66,6 +66,59 @@
 /* 对话状态下的快捷追问栏 */
 .inline-hot{padding:10px 4px 0}
 
+/* 数据变更草稿卡片（移植自 prototype/v3/health/ask-draft.html） */
+.draft{border-top:.5px solid var(--sep)}
+.dg-head{display:flex;align-items:center;gap:8px;padding:12px 16px;cursor:pointer;user-select:none;-webkit-user-select:none}
+.dg-dot{width:8px;height:8px;border-radius:50%;flex:none}
+.dg-name{font-size:14px;font-weight:600}
+.dg-count{font-size:12px;color:var(--label2)}
+.dg-chev{margin-left:auto;width:12px;height:12px;color:var(--label3);transition:transform .2s;flex:none}
+.dg.closed .dg-chev{transform:rotate(-90deg)}
+.dg.closed .dg-rows{display:none}
+.dg-rows{padding:0 16px 6px}
+.dr{display:flex;align-items:center;gap:6px;padding:7px 0;border-top:.5px solid var(--sep);flex-wrap:wrap}
+.dr input,.dr select{border:.5px solid var(--sep);border-radius:8px;background:var(--bg);padding:6px 8px;font-size:14px;min-width:0;color:var(--label)}
+.dr input:focus,.dr select:focus{outline:none;border-color:var(--tint)}
+.dr .d{width:98px}
+.dr .t{width:56px}
+.dr .n{width:48px;text-align:right}
+.dr .k{width:84px}
+.dr .pair{display:inline-flex;align-items:center;gap:5px;flex:none}
+.dr .u{font-size:12px;color:var(--label2);flex:none}
+.dr .u.lbl{width:64px}
+.dr .x{margin-left:auto;width:26px;height:26px;border-radius:13px;background:var(--fill);color:var(--label2);font-size:15px;line-height:1;flex:none}
+.dr .x:hover{background:var(--press);color:var(--red)}
+.dr .fixed{font-size:14px;color:var(--label)}
+.dr .fixed.red{color:var(--red)}
+.draft-foot{display:flex;align-items:center;gap:10px;padding:12px 16px;border-top:.5px solid var(--sep)}
+.draft-total{font-size:13px;color:var(--label2);margin-right:auto}
+.draft-err{color:var(--red)}
+.draft-done{display:flex;align-items:center;gap:10px;padding:14px 16px;font-size:14px;font-weight:600;flex-wrap:wrap}
+.draft-done svg{width:20px;height:20px;flex:none}
+.draft-done.ok{color:var(--green)}
+.draft-done.off{color:var(--label2);font-weight:500}
+.draft-done .ref-link{margin-left:auto;font-weight:500}
+.draft-done .sub{font-weight:400;color:var(--label2);font-size:13px}
+
+/* 模型提问的快捷选项 */
+.q-opts{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 14px}
+.q-opt{padding:8px 16px;border-radius:17px;border:1px solid var(--tint);color:var(--tint);background:var(--bg2);font-size:14px;font-weight:600}
+.q-opt.on{background:var(--tint);color:#fff}
+.q-opts.answered .q-opt{cursor:default}
+.q-opts.answered .q-opt:not(.on){opacity:.35}
+
+/* 小屏：草稿行收紧，血压一行放下，四位数值不裁切 */
+@media (max-width:400px){
+  .dr{gap:4px}
+  .dr input,.dr select{padding:5px 6px;font-size:13px}
+  .dr .d{width:86px}
+  .dr .t{width:50px}
+  .dr .n{width:42px}
+  .dr .k{width:76px}
+  .dr .pair{gap:4px}
+  .dr .x{width:24px;height:24px}
+}
+
 @media (max-width:400px){
   .ask-box{padding-left:12px;gap:6px}
   .ask-box>svg{display:none}

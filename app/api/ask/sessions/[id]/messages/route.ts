@@ -5,7 +5,8 @@ import { askStream } from "@/lib/server/ask/run";
 import { errorResponse, HttpError } from "@/lib/server/errors";
 
 const Body = z.object({
-  text: z.string().trim().min(1).max(500),
+  // 支持粘贴其他 AI 的对话记录来提取数据
+  text: z.string().trim().min(1).max(8000),
   model: z.string().min(1).max(64).optional(),
   thinking: z.enum(["off", "low", "medium", "high"]).default("off"),
 });

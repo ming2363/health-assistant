@@ -10,10 +10,11 @@ import { Icon } from "@/components/Icons";
 import { Shell } from "@/components/Shell";
 import { ModelPicker } from "@/components/ModelPicker";
 import { ThinkingPicker, type ThinkingLevel } from "@/components/ThinkingPicker";
+import { DraftCard, type Draft } from "./DraftCard";
 import "./ask.css";
 
 type Ref = { label: string; href: string };
-type Msg = { id?: number; tmp?: number; role: "user" | "assistant"; content: string; reasoning?: string; steps: string[]; refs: Ref[]; error?: string; question?: string };
+type Msg = { id?: number; tmp?: number; role: "user" | "assistant"; content: string; reasoning?: string; steps: string[]; refs: Ref[]; error?: string; question?: string; drafts?: Draft[]; opts?: string[] | null; qText?: string };
 type Session = { id: number; title: string; updatedAt: string };
 
 const HOT = ["我最近睡得怎么样", "按现在的速度多久到目标", "今天晚饭吃什么合适", "体脂率 24.4% 算高吗"];
@@ -62,6 +63,10 @@ export function AskClient({ initialQ }: { initialQ: string }) {
     await api(`/api/ask/sessions/${id}`, { method: "DELETE" });
     await loadSessions(current === id ? null : current);
   }
+  // 草稿确认/取消后就地更新那条消息里的卡片状态
+  function setDraftDone(id: number, status: Draft["status"]) {
+    setMessages((xs) => xs.map((m) => m.drafts?.some((d) => d.id === id) ? { ...m, drafts: m.drafts.map((d) => (d.id === id ? { ...d, status } : d)) } : m));
+  }
   async function ask(raw: string, fresh = false, retrySid?: number) {
     const q = raw.trim();
     if (!q || busy) return;
@@ -90,7 +95,9 @@ export function AskClient({ initialQ }: { initialQ: string }) {
         else if (e.event === "delta") patchAi((m) => ({ content: m.content + e.data.text }));
         else if (e.event === "reset") patchAi(() => ({ content: "", reasoning: "" }));
         else if (e.event === "refs") patchAi(() => ({ refs: e.data }));
-        else if (e.event === "done") patchAi(() => ({ id: e.data.messageId }));
+        else if (e.event === "draft") patchAi((m) => ({ drafts: [...(m.drafts ?? []), e.data] }));
+        else if (e.event === "question") patchAi(() => ({ opts: e.data.options ?? [], qText: e.data.question }));
+        else if (e.event === "done") patchAi((m) => ({ id: e.data.messageId, content: m.content || m.qText || "" }));
         else if (e.event === "error") { patchAi(() => ({ error: e.data.code, content: "" })); break; }
       }
       const r = await api<{ sessions: Session[] }>("/api/ask/sessions");
@@ -161,6 +168,14 @@ export function AskClient({ initialQ }: { initialQ: string }) {
                     ) : (
                       <>
                         <div className="ai-body">{plainText(m.content)}{busy && i === messages.length - 1 && <span className="ai-cursor" />}</div>
+                        {m.drafts?.map((d) => <DraftCard key={d.id} draft={d} onDone={(s) => setDraftDone(d.id, s)} />)}
+                        {!!m.opts?.length && (
+                          <div className={`q-opts${messages[i + 1] ? " answered" : ""}`}>
+                            {m.opts.map((o) => (
+                              <button type="button" key={o} className={`q-opt${messages[i + 1]?.content === o ? " on" : ""}`} disabled={!!messages[i + 1] || busy} onClick={() => void ask(o)}>{o}</button>
+                            ))}
+                          </div>
+                        )}
                         {m.refs.length > 0 && <div className="ref-foot"><span className="ref-k">依据</span>{m.refs.map((r) => <Link className="ref-link" key={r.href} href={r.href.replace(/^\/health(?=\/)/, "")}>{r.label}{arrow}</Link>)}</div>}
                       </>
                     )}

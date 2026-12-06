@@ -3,6 +3,9 @@ import { HttpError } from "../errors";
 import { addMessage, historyForModel, renameIfDefault } from "../repo/chat";
 import { parseSse } from "./sse";
 import { runTool, TOOLS } from "./tools";
+import { WRITE_TOOLS, WRITE_TOOL_NAMES, runWriteTool } from "./write-tools";
+import { attachDraftMessage } from "./drafts";
+import { DRAFT_GROUPS } from "@/lib/calc/draft-groups";
 import { today } from "../time";
 
 const MAX_ROUNDS = 5;
@@ -10,6 +13,8 @@ const MAX_ROUNDS = 5;
 const MAX_SWITCHES = 2;
 const SYSTEM = `你是用户的私人健康助手。回答前先用工具查他自己的数据，再结合通用健康知识回答。
 查不到用户数据时，按一般情况给出建议，并说明是一般性建议。
+你还能帮用户记录数据：用户给出身体数据（含粘贴的其他 AI 对话）时用 propose_import 整理成草稿；改减重目标用 propose_goal；删除已有记录先用查询工具拿到记录 id 再用 propose_delete。草稿要用户在界面确认后才生效，生成后简短提示用户核对确认即可，不要逐条复述数据，也不要重复调用写入工具。
+缺少必要信息（如运动时长、日期、单位）无法准确记录时，用 ask_user 直接向用户提一个问题，并给 2-4 个快捷选项；确实必要才问，不要连环追问。
 要求：引用具体数字和日期；口语化、简洁，分 1–3 段；不编造没查到的数据；症状或指标明显异常时直接建议就医；不使用 Markdown 符号；今天是 {today}。`;
 
 const enc = new TextEncoder();
@@ -27,6 +32,9 @@ export function askStream(userId: number, sessionId: number, question: string, m
       const steps: string[] = [];
       const refs: Array<{ label: string; href: string }> = [];
       let answer = "";
+      const draftIds: number[] = [];
+      let qopts: string[] | null = null;
+      let qText = "";
       try {
         const history = await historyForModel(sessionId);
         await addMessage(sessionId, "user", question);
@@ -41,7 +49,7 @@ export function askStream(userId: number, sessionId: number, question: string, m
         while (true) {
           const calls = new Map<number, { id: string; name: string; arguments: string }>();
           try {
-            const { stream, model: used } = await aiChatStream(userId, { purpose: "text", model: cur, messages, tools: round < MAX_ROUNDS ? TOOLS : undefined, extra: thinkingExtra(thinking) });
+            const { stream, model: used } = await aiChatStream(userId, { purpose: "text", model: cur, messages, tools: round < MAX_ROUNDS ? [...TOOLS, ...WRITE_TOOLS] : undefined, extra: thinkingExtra(thinking) });
             cur = used || cur;
             for await (const d of parseSse(stream)) {
               if (d.reasoning) ctrl.enqueue(event("reasoning", { text: d.reasoning }));
@@ -63,6 +71,22 @@ export function askStream(userId: number, sessionId: number, question: string, m
           const list = [...calls.values()];
           messages = [...messages, { role: "assistant", content: null, tool_calls: list.map((c) => ({ id: c.id, type: "function", function: { name: c.name, arguments: c.arguments } })) }];
           for (const c of list) {
+            // 写入类工具：只生成待确认草稿或提问，不直接落库
+            if (WRITE_TOOL_NAMES.has(c.name)) {
+              let w: Awaited<ReturnType<typeof runWriteTool>>;
+              try { w = await runWriteTool(userId, sessionId, c.name, c.arguments); } catch { w = { result: TOOL_FAIL }; }
+              if (w.draft) {
+                draftIds.push(w.draft.id);
+                ctrl.enqueue(event("draft", w.draft));
+                if (w.draft.kind === "import") {
+                  const step = `提取了：${[...new Set(w.draft.ops.map((o) => DRAFT_GROUPS[o.g as keyof typeof DRAFT_GROUPS]?.name ?? o.g))].join("、")}`;
+                  if (!steps.includes(step)) { steps.push(step); ctrl.enqueue(event("step", { label: step })); }
+                }
+              }
+              if (w.question) { qopts = w.question.options; qText = w.question.question; ctrl.enqueue(event("question", w.question)); }
+              messages.push({ role: "tool", tool_call_id: c.id, content: JSON.stringify(w.result) });
+              continue;
+            }
             // 工具出错不中断回答，把「暂时查不到」交给模型
             let r: Awaited<ReturnType<typeof runTool>>;
             try { r = await runTool(userId, c.name, c.arguments); } catch { r = { result: TOOL_FAIL, step: "", ref: { label: "", href: "" } }; }
@@ -74,8 +98,11 @@ export function askStream(userId: number, sessionId: number, question: string, m
           }
           round++;
         }
+        // ask_user 后模型没再输出正文时，用问题本身当回答
+        if (!answer && qText) { answer = qText; ctrl.enqueue(event("delta", { text: qText })); }
         ctrl.enqueue(event("refs", refs));
-        const id = await addMessage(sessionId, "assistant", answer, steps, refs);
+        const id = await addMessage(sessionId, "assistant", answer, steps, refs, qopts);
+        for (const d of draftIds) await attachDraftMessage(d, id);
         ctrl.enqueue(event("done", { messageId: id }));
       } catch (e) {
         ctrl.enqueue(event("error", { code: e instanceof HttpError ? e.code : "FAILED" }));
