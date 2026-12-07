@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { MEAL_LABEL, MEAL_TYPES, mealTypeAt, type MealType } from "@/lib/calc/meal-type";
 import { effectiveGrams, itemTotals, scale, settleGrams } from "@/lib/calc/nutrition";
 import { compressImage } from "@/components/compress";
+import { usePhotoPicker } from "@/components/PhotoPicker";
 import { VoiceButton } from "@/components/VoiceButton";
 import { ModelPicker } from "@/components/ModelPicker";
 import { DateInput } from "@/components/DateInput";
@@ -137,7 +138,7 @@ export function MealClient({ today, initialMode, initialMeal, initialDate, initi
     for (const f of list) { const blob = await compressImage(f); next.push({ file: blob, url: URL.createObjectURL(blob) }); }
     setPhotos(next);
   }
-  const pickFile = () => document.querySelector<HTMLInputElement>('#panelPhoto input[type="file"]')?.click();
+  const { openPicker: pickFile, pickerEl } = usePhotoPicker((files) => void addPhotos(files), true);
 
   async function save() {
     const settled = items.map(({ gramDraft: _d, ...it }) => ({ ...it, grams: settleGrams(it) }));
@@ -167,7 +168,7 @@ export function MealClient({ today, initialMode, initialMeal, initialDate, initi
               <div className="seg">{MODES.map(([k, l]) => <button key={k} type="button" className={mode === k ? "on" : ""} onClick={() => (k === "food" ? (setAddTab("food"), setAddOpen(true)) : setMode(k))}>{l}</button>)}</div>
               {mode === "photo" && (
                 <div className="group pad stack" id="panelPhoto" style={{ gap: 14 }}>
-                  <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => { void addPhotos(e.target.files ?? []); e.target.value = ""; }} />
+                  {pickerEl}
                   {photos.length === 0 ? (
                     <div className={`dropzone${drag ? " drag" : ""}`} onClick={pickFile} onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={(e: DragEvent) => { e.preventDefault(); setDrag(false); void addPhotos(e.dataTransfer.files); }}>
                       <Icon name="camera" size={36} />

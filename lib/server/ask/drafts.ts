@@ -3,7 +3,7 @@ import type { ResultSetHeader } from "mysql2";
 import { database } from "../db";
 import { HttpError } from "../errors";
 import { today } from "../time";
-import { WORKOUT_KINDS } from "../workout-detail";
+import { WORKOUT_KINDS, WorkoutDetailSchema } from "../workout-detail";
 import { latestWeight, upsertWeight } from "../repo/weights";
 import { mergeActivity, mergeBody, mergeSleep, type ActivityData, type BodyData } from "../repo/metrics";
 import { addManual, addWorkout, deleteManual, deleteWorkout } from "../repo/manual";
@@ -19,12 +19,18 @@ const hasMetric = (o: Record<string, unknown>) => Object.entries(o).some(([k, v]
 // 一条草稿操作＝卡片里一行可编辑记录；g 决定分组与落库方式
 export const DraftOp = z.discriminatedUnion("g", [
   z.object({ g: z.literal("weight"), date: Date_, kg: z.number().min(25).max(300) }),
-  z.object({ g: z.literal("sleep"), date: Date_, totalMin: z.number().int().min(30).max(1200) }),
+  z.object({
+    g: z.literal("sleep"), date: Date_, totalMin: z.number().int().min(30).max(1200),
+    score: optNum(0, 100), bedTime: Time.optional(), wakeTime: Time.optional(),
+    deepMin: optNum(0, 900), lightMin: optNum(0, 900), remMin: optNum(0, 900),
+    awakeCount: optNum(0, 50), awakeMin: optNum(0, 600), efficiencyPct: optNum(0, 100),
+    avgHr: optNum(30, 200), avgSpo2: optNum(70, 100), avgResp: optNum(5, 40),
+  }),
   z.object({ g: z.literal("bp"), date: Date_, time: Time.optional(), sys: z.number().int().min(60).max(260), dia: z.number().int().min(30).max(160) }),
   z.object({ g: z.literal("glucose"), date: Date_, time: Time.optional(), value: z.number().min(1).max(40), context: z.string().max(32).optional() }),
   z.object({ g: z.literal("waist"), date: Date_, cm: z.number().min(30).max(200) }),
   z.object({ g: z.literal("water"), date: Date_, ml: z.number().int().min(50).max(5000) }),
-  z.object({ g: z.literal("workout"), date: Date_, kind: z.enum(WORKOUT_KINDS), minutes: z.number().int().min(1).max(1440), kcal: z.number().int().min(0).max(10000) }),
+  z.object({ g: z.literal("workout"), date: Date_, kind: z.enum(WORKOUT_KINDS), minutes: z.number().int().min(1).max(1440), kcal: z.number().int().min(0).max(10000), detail: WorkoutDetailSchema.optional() }),
   z.object({
     g: z.literal("activity"), date: Date_,
     steps: optNum(0, 100000), activeKcal: optNum(0, 5000), distanceKm: optNum(0, 200), exerciseMin: optNum(0, 1440),
@@ -49,12 +55,12 @@ const metricData = (op: Record<string, unknown>) => Object.fromEntries(Object.en
 async function applyOp(userId: number, op: DraftOp) {
   switch (op.g) {
     case "weight": return upsertWeight(userId, op.date, op.kg, "manual");
-    case "sleep": return mergeSleep(userId, op.date, { totalMin: op.totalMin });
+    case "sleep": return mergeSleep(userId, op.date, metricData(op) as Parameters<typeof mergeSleep>[2]);
     case "bp": return addManual(userId, { type: "bp", measuredAt: `${op.date} ${op.time ?? "08:00"}`, v1: op.sys, v2: op.dia, context: null });
     case "glucose": return addManual(userId, { type: "glucose", measuredAt: `${op.date} ${op.time ?? "08:00"}`, v1: op.value, v2: null, context: op.context ?? null });
     case "waist": return addManual(userId, { type: "waist", measuredAt: `${op.date} 08:00`, v1: op.cm, v2: null, context: null });
     case "water": return addWater(userId, op.date, op.ml);
-    case "workout": return addWorkout(userId, { date: op.date, kind: op.kind, minutes: op.minutes, kcal: op.kcal, detail: null });
+    case "workout": return addWorkout(userId, { date: op.date, kind: op.kind, minutes: op.minutes, kcal: op.kcal, detail: op.detail ?? null });
     case "activity": return mergeActivity(userId, op.date, metricData(op) as ActivityData, null);
     case "body": return mergeBody(userId, op.date, `${op.date} ${op.time ?? "08:00"}`, metricData(op) as Partial<BodyData>);
     case "goal": {

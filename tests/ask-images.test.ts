@@ -1,0 +1,105 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { resetDb } from "./helpers/db";
+import { startFakeToolbox } from "./helpers/fake-toolbox";
+import { database } from "@/lib/server/db";
+import { saveImage } from "@/lib/server/storage";
+import { importToOps, type ImportResult } from "@/lib/server/import/health-image";
+import { applyDraft, parseOps } from "@/lib/server/ask/drafts";
+import { latestWeight } from "@/lib/server/repo/weights";
+import { latestBody, sleepSeries } from "@/lib/server/repo/metrics";
+import { POST as createSessionApi } from "@/app/api/ask/sessions/route";
+import { GET as getSessionApi } from "@/app/api/ask/sessions/[id]/route";
+import { POST as ask } from "@/app/api/ask/sessions/[id]/messages/route";
+import { POST as upload } from "@/app/api/ask/images/route";
+
+const ME = { userId: 7, username: "zm", nickname: "张明", role: "user" as const };
+const jpg = () => new Blob([Buffer.from([0xff, 0xd8, 0xff, 0xd9])], { type: "image/jpeg" });
+const req = (tok: string, m: string, body?: unknown) => new Request("http://x", { method: m, headers: { cookie: `tb_session=${tok}`, "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+const params = (id: number) => ({ params: Promise.resolve({ id: String(id) }) });
+const rowsOf = async (table: string, userId = 7) => (await database().query<any[]>(`SELECT * FROM ${table} WHERE user_id = ?`, [userId]))[0];
+
+let close: () => Promise<void>;
+beforeEach(resetDb);
+afterEach(() => close?.());
+
+describe("识别结果转草稿操作", () => {
+  it("体重报告 → 体重历史 + 身体成分两条操作，落库与导入页一致", async () => {
+    close = (await startFakeToolbox({})).close;
+    const r: ImportResult = { type: "weight_report", measuredAt: "2026-11-28 12:47", fields: { weightKg: 75.6, bmi: 26.2, bodyFatPct: 24.4 } };
+    const ops = parseOps(importToOps(r));
+    expect(ops.map((o) => o.g)).toEqual(["weight", "body"]);
+    await applyDraft(7, ops);
+    expect(await latestWeight(7)).toEqual({ date: "2026-11-28", kg: 75.6 });
+    expect((await latestBody(7))?.data).toMatchObject({ bodyFatPct: 24.4 });
+  });
+
+  it("睡眠详情字段完整保留并落库", async () => {
+    close = (await startFakeToolbox({})).close;
+    const r: ImportResult = { type: "sleep", date: "2026-11-28", fields: { totalMin: 538, score: 81, bedTime: "03:07", wakeTime: "12:09", deepMin: 102, avgHr: 58 } };
+    const ops = parseOps(importToOps(r));
+    await applyDraft(7, ops);
+    expect((await sleepSeries(7, "2026-11-28", "2026-11-28"))[0]).toMatchObject({ totalMin: 538, deepMin: 102, score: 81 });
+  });
+
+  it("运动详情（含逐点曲线）随草稿落库", async () => {
+    close = (await startFakeToolbox({})).close;
+    const r: ImportResult = { type: "workout", date: "2026-11-28", kind: "跑步", minutes: 32, kcal: 310, detail: { name: "户外跑步", hr: { avg: 152, max: 178 }, series: { hr: [120, 150, 170] } } };
+    const ops = parseOps(importToOps(r));
+    await applyDraft(7, ops);
+    const w = (await rowsOf("workouts"))[0];
+    const detail = typeof w.detail === "string" ? JSON.parse(w.detail) : w.detail;
+    expect(detail).toMatchObject({ name: "户外跑步", series: { hr: [120, 150, 170] } });
+  });
+});
+
+describe("问答带图提问", () => {
+  it("附图先识别生成草稿，图片路径随消息保存，识别结果交给文字模型", async () => {
+    const seen: any[] = [];
+    close = (await startFakeToolbox({
+      users: { t: ME },
+      chat: () => ({ content: JSON.stringify({ type: "sleep", date: "2026-11-28", fields: { totalMin: 538, deepMin: 102 } }) }),
+      stream: (body) => { seen.push(body); return [JSON.stringify({ choices: [{ delta: { content: "昨晚睡了 8 小时 58 分，深睡偏少。" } }] })]; },
+    })).close;
+    const p = await saveImage(7, jpg());
+    const { id } = await (await createSessionApi(req("t", "POST"))).json();
+    const text = await (await ask(req("t", "POST", { text: "看看我昨晚的睡眠", images: [p] }), params(id))).text();
+    expect(text).toContain("event: draft");
+    expect(text).toContain("提取了：睡眠");
+    // 文字模型收到的用户消息附带识别结果与防重复提示
+    const userMsg = seen[0].messages.at(-1).content as string;
+    expect(userMsg).toContain("totalMin");
+    expect(userMsg).toContain("不要再调用 propose_import");
+    // 历史里用户消息带图片
+    const { messages } = await (await getSessionApi(req("t", "GET"), params(id))).json();
+    expect(messages[0].images).toEqual([p]);
+    expect(messages[1].drafts).toHaveLength(1);
+  });
+
+  it("识别不出数据时不生成草稿，模型收到说明后继续回答", async () => {
+    close = (await startFakeToolbox({
+      users: { t: ME },
+      chat: () => ({ content: JSON.stringify({ type: "unknown" }) }),
+      stream: () => [JSON.stringify({ choices: [{ delta: { content: "图片里没看到健康数据。" } }] })],
+    })).close;
+    const p = await saveImage(7, jpg());
+    const { id } = await (await createSessionApi(req("t", "POST"))).json();
+    const text = await (await ask(req("t", "POST", { text: "这是什么", images: [p] }), params(id))).text();
+    expect(text).toContain("图片未识别到健康数据");
+    expect(text).not.toContain("event: draft");
+    expect(text).toContain("event: done");
+  });
+
+  it("拒绝引用他人图片路径；上传接口限 3 张", async () => {
+    close = (await startFakeToolbox({ users: { t: ME } })).close;
+    const { id } = await (await createSessionApi(req("t", "POST"))).json();
+    const r = await ask(req("t", "POST", { text: "x", images: ["8/2026/11/a.jpg"] }), params(id));
+    expect(r.status).toBe(400);
+    const fd = new FormData();
+    for (let i = 0; i < 4; i++) fd.append("image", jpg(), "a.jpg");
+    expect((await upload(new Request("http://x", { method: "POST", headers: { cookie: "tb_session=t" }, body: fd }))).status).toBe(400);
+    const ok = new FormData();
+    ok.append("image", jpg(), "a.jpg");
+    const up = await (await upload(new Request("http://x", { method: "POST", headers: { cookie: "tb_session=t" }, body: ok }))).json();
+    expect(up.paths[0]).toMatch(/^7\//);
+  });
+});

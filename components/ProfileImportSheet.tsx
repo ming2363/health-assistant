@@ -1,9 +1,10 @@
 "use client";
-import { useEffect, useRef, useState, type ClipboardEvent } from "react";
+import { useEffect, useState, type ClipboardEvent } from "react";
 import { ACTIVITY_LABEL } from "@/lib/calc/budget";
 import type { ExtractedProfile } from "@/lib/server/profile-extract";
 import { compressImage } from "./compress";
 import { Sheet } from "./Sheet";
+import { usePhotoPicker } from "./PhotoPicker";
 
 type Preview = { file: File; url: string };
 type Props = {
@@ -34,7 +35,7 @@ export function ProfileImportSheet({ open, onClose, onApply, confirmLabel = "填
   const [applying, setApplying] = useState(false);
   const [err, setErr] = useState("");
   const [result, setResult] = useState<ExtractedProfile | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
+  const { openPicker: pickPhoto, pickerEl } = usePhotoPicker(addFiles, true);
 
   useEffect(() => {
     if (!open) {
@@ -145,18 +146,11 @@ export function ProfileImportSheet({ open, onClose, onApply, confirmLabel = "填
               </div>
             ))}
             {images.length < 3 && (
-              <button type="button" className="pi-add" onClick={() => fileRef.current?.click()}>
+              <button type="button" className="pi-add" onClick={pickPhoto}>
                 <span>+ 截图</span>
               </button>
             )}
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/*"
-              multiple
-              hidden
-              onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = ""; }}
-            />
+            {pickerEl}
           </div>
         </div>
 

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { api } from "@/components/api";
 import { compressByWidth } from "@/components/compress";
+import { usePhotoPicker } from "@/components/PhotoPicker";
 import { DateInput } from "@/components/DateInput";
 import { Shell } from "@/components/Shell";
 import { today } from "@/lib/server/time";
@@ -140,8 +141,8 @@ export function ImportClient() {
   const [done, setDone] = useState<Task[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const input = useRef<HTMLInputElement>(null);
   const seq = useRef(0);
+  const { openPicker: pickShots, pickerEl } = usePhotoPicker((files) => void addFiles(files), true);
 
   function patch(id: number, p: Partial<Task>) { setTasks((ts) => ts.map((t) => (t.id === id ? { ...t, ...p } : t))); }
 
@@ -299,7 +300,7 @@ export function ImportClient() {
             <h2>待保存项</h2>
             <span className="meta num">{tasks.length} 组</span>
             <div style={{ display: "flex", gap: 12 }}>
-              <button type="button" className="link" onClick={() => input.current?.click()}>上传截图</button>
+              <button type="button" className="link" onClick={pickShots}>上传截图</button>
               <button type="button" className="link" onClick={() => addManual()}>手动新增</button>
             </div>
           </div>
@@ -457,8 +458,8 @@ export function ImportClient() {
   );
 
   return (
-    <Shell active="data" title="健康数据导入" back={{ href: "/data", label: "数据" }} actions={tasks.length && !done ? <><button className="btn btn-gray btn-sm" onClick={() => addManual()}>手动新增</button><button className="btn btn-fill btn-sm" onClick={() => input.current?.click()}>上传截图</button></> : undefined}>
-      <input ref={input} type="file" accept="image/*" multiple className="hidden" onChange={(e) => { void addFiles(e.target.files); e.target.value = ""; }} />
+    <Shell active="data" title="健康数据导入" back={{ href: "/data", label: "数据" }} actions={tasks.length && !done ? <><button className="btn btn-gray btn-sm" onClick={() => addManual()}>手动新增</button><button className="btn btn-fill btn-sm" onClick={pickShots}>上传截图</button></> : undefined}>
+      {pickerEl}
       <div className="wrap">
         {done ? (
           <div className="group done-card">
@@ -481,7 +482,7 @@ export function ImportClient() {
             <img className="imp-illus" src="/health/illus/import.svg" alt="" />
             <h2>体重、历史体重、睡眠、运动、心率</h2>
             <div className="empty-actions" style={{ display: "grid", gap: 10 }}>
-              <button type="button" className="btn btn-fill btn-block" onClick={() => input.current?.click()}>上传截图自动解析</button>
+              <button type="button" className="btn btn-fill btn-block" onClick={pickShots}>上传截图自动解析</button>
               <button type="button" className="btn btn-gray btn-block" onClick={() => addManual("weight_report")}>手动填写单日数据</button>
               <button type="button" className="btn btn-gray btn-block" onClick={() => addManual("weight_history")}>手动批量填历史体重</button>
             </div>

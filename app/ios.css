@@ -305,3 +305,9 @@ button.row:active,a.row:active{background:var(--press)}
 .dp-act:hover{background:var(--fill)}
 .dp-act.muted{color:var(--label2);font-weight:500}
 .dp-confirm{font-size:14px;font-weight:600;color:#fff;background:var(--tint);padding:6px 14px;border-radius:8px}
+
+/* 拍照 / 图库 选择面板 */
+.photo-pick{display:grid;gap:10px;padding:4px 0 10px}
+.photo-pick button{display:flex;align-items:center;gap:12px;height:54px;padding:0 16px;border-radius:12px;background:var(--fill);font-size:16px;font-weight:600}
+.photo-pick button:active{background:var(--press)}
+.photo-pick svg{width:24px;height:24px;color:var(--tint)}

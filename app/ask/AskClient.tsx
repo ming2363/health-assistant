@@ -11,11 +11,15 @@ import { Shell } from "@/components/Shell";
 import { ModelPicker } from "@/components/ModelPicker";
 import { ThinkingPicker, type ThinkingLevel } from "@/components/ThinkingPicker";
 import { DraftCard, type Draft } from "./DraftCard";
+import { usePhotoPicker } from "@/components/PhotoPicker";
+import { compressImage } from "@/components/compress";
 import "./ask.css";
 
 type Ref = { label: string; href: string };
-type Msg = { id?: number; tmp?: number; role: "user" | "assistant"; content: string; reasoning?: string; steps: string[]; refs: Ref[]; error?: string; question?: string; drafts?: Draft[]; opts?: string[] | null; qText?: string };
+type Msg = { id?: number; tmp?: number; role: "user" | "assistant"; content: string; reasoning?: string; steps: string[]; refs: Ref[]; error?: string; question?: string; drafts?: Draft[]; opts?: string[] | null; qText?: string; images?: string[] | null };
 type Session = { id: number; title: string; updatedAt: string };
+
+const fileUrl = (p: string) => `/health/api/files/${p.split("/").map(encodeURIComponent).join("/")}`;
 
 const HOT = ["我最近睡得怎么样", "按现在的速度多久到目标", "今天晚饭吃什么合适", "体脂率 24.4% 算高吗"];
 const toolIcon = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M4 5.5h16v10.5H9.5L5 19.5V16H4z" /><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" strokeWidth={2.4} /></svg>;
@@ -32,9 +36,29 @@ export function AskClient({ initialQ }: { initialQ: string }) {
   const [listOpen, setListOpen] = useState(false);
   const [model, setModel] = useState<string | null>(null);
   const [thinking, setThinking] = useState<ThinkingLevel>("off");
+  const [imgs, setImgs] = useState<string[]>([]);
+  const [upBusy, setUpBusy] = useState(false);
+  const [upErr, setUpErr] = useState("");
   const tmpSeq = useRef(0);
   // 开发模式严格模式下挂载副作用会执行两次，用它保证初始提问只发一次
   const initialAsked = useRef(false);
+
+  async function addImgs(files: FileList) {
+    if (upBusy) return;
+    const room = 3 - imgs.length;
+    const list = Array.from(files).filter((f) => f.type.startsWith("image/")).slice(0, room);
+    if (!list.length) return;
+    setUpBusy(true); setUpErr("");
+    try {
+      const fd = new FormData();
+      for (const f of list) fd.append("image", await compressImage(f), "ask.jpg");
+      const res = await fetch("/health/api/ask/images", { method: "POST", body: fd, credentials: "same-origin" });
+      if (!res.ok) throw new Error();
+      const d = (await res.json()) as { paths: string[] };
+      setImgs((xs) => [...xs, ...d.paths].slice(0, 3));
+    } catch { setUpErr("图片上传失败，请重试"); } finally { setUpBusy(false); }
+  }
+  const { openPicker, pickerEl } = usePhotoPicker((files) => void addImgs(files), true);
 
   async function loadSessions(active?: number | null, keepView = false) {
     const r = await api<{ sessions: Session[] }>("/api/ask/sessions");
@@ -68,9 +92,10 @@ export function AskClient({ initialQ }: { initialQ: string }) {
     setMessages((xs) => xs.map((m) => m.drafts?.some((d) => d.id === id) ? { ...m, drafts: m.drafts.map((d) => (d.id === id ? { ...d, status } : d)) } : m));
   }
   async function ask(raw: string, fresh = false, retrySid?: number) {
-    const q = raw.trim();
+    const sendImgs = retrySid ? [] : imgs;
+    const q = raw.trim() || (sendImgs.length ? "帮我识别图片里的健康数据" : "");
     if (!q || busy) return;
-    setBusy(true); setInput("");
+    setBusy(true); setInput(""); setImgs([]); setUpErr("");
     if (typeof location !== "undefined" && location.search) history.replaceState(null, "", location.pathname);
     // 重试：沿用它所在的那条会话，不新建
     let sid = retrySid ?? (fresh ? null : current);
@@ -84,10 +109,10 @@ export function AskClient({ initialQ }: { initialQ: string }) {
         if (fresh) setMessages([]);
       }
       const next: Msg[] = fresh || (!current && !retrySid) ? [] : messages;
-      setMessages([...next, { role: "user", content: q, steps: [], refs: [] }]);
+      setMessages([...next, { role: "user", content: q, steps: [], refs: [], images: sendImgs }]);
       const ai: Msg = { tmp, role: "assistant", content: "", steps: [], refs: [], question: q };
       setMessages((xs) => [...xs, ai]);
-      const res = await fetch(`/health/api/ask/sessions/${sid}/messages`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: q, ...(model ? { model } : {}), thinking }), credentials: "same-origin" });
+      const res = await fetch(`/health/api/ask/sessions/${sid}/messages`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: q, ...(model ? { model } : {}), thinking, ...(sendImgs.length ? { images: sendImgs } : {}) }), credentials: "same-origin" });
       if (!res.ok) throw new Error();
       for await (const e of readEvents(res)) {
         if (e.event === "step") patchAi((m) => ({ steps: [...m.steps, e.data.label] }));
@@ -133,11 +158,24 @@ export function AskClient({ initialQ }: { initialQ: string }) {
           <div className="session-panel"><div className="group"><div className="sess-head"><h2>会话列表</h2><button type="button" className="text-btn" style={{ padding: 0, fontSize: 14, fontWeight: 600 }} onClick={newChat}>+ 新对话</button></div>{SessionList}</div></div>
           <div className="stack">
             <div className="ask-bar-wrap">
+              {(imgs.length > 0 || upBusy || upErr) && (
+                <div className="ask-imgs">
+                  {imgs.map((p) => (
+                    <span className="ask-img" key={p}>
+                      <img src={fileUrl(p)} alt="待提问图片" />
+                      <button type="button" aria-label="移除图片" onClick={() => setImgs((xs) => xs.filter((x) => x !== p))}>×</button>
+                    </span>
+                  ))}
+                  {upBusy && <span className="ask-img up">上传中…</span>}
+                  {upErr && <span className="ask-img-err">{upErr}</span>}
+                </div>
+              )}
               <form className="ask-box" onSubmit={submit}>
                 <Icon name="search" />
                 <input placeholder="问问健康助手…" autoComplete="off" value={input} onChange={(e) => setInput(e.target.value)} />
+                <button type="button" className="icon-btn ask-attach" aria-label="添加图片" disabled={busy || upBusy || imgs.length >= 3} onClick={openPicker}><Icon name="camera" size={20} /></button>
                 <VoiceButton onText={(t) => setInput((s) => (s ? `${s}，${t}` : t))} />
-                <button type="submit" className="btn btn-fill" disabled={busy}>提问</button>
+                <button type="submit" className="btn btn-fill" disabled={busy || upBusy || (!input.trim() && !imgs.length)}>提问</button>
               </form>
               <div className="ask-controls">
                 <ModelPicker purpose="text" value={model} onChange={setModel} />
@@ -153,7 +191,10 @@ export function AskClient({ initialQ }: { initialQ: string }) {
             ) : (
               <div className="chat-stream">
                 {messages.map((m, i) => m.role === "user" ? (
-                  <div className="msg-user" key={i}><div className="bubble">{m.content}</div></div>
+                  <div className="msg-user" key={i}>
+                    {!!m.images?.length && <div className="msg-imgs">{m.images.map((p) => <img key={p} src={fileUrl(p)} alt="提问图片" />)}</div>}
+                    <div className="bubble">{m.content}</div>
+                  </div>
                 ) : (
                   <article className="msg-ai" key={i}>
                     {m.steps.length > 0 && <div className="tool-step">{toolIcon}<span>查看了：{m.steps.join("、")}</span></div>}
@@ -189,6 +230,7 @@ export function AskClient({ initialQ }: { initialQ: string }) {
       <Sheet open={listOpen} onClose={() => setListOpen(false)} title="会话列表" left={<button className="text-btn" onClick={newChat}>新对话</button>} right={<button className="text-btn" onClick={() => setListOpen(false)}>关闭</button>}>
         {SessionList}
       </Sheet>
+      {pickerEl}
     </Shell>
   );
 }

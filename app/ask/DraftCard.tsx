@@ -9,7 +9,8 @@ export type DraftOp = Record<string, any>;
 export type Draft = { id: number; kind: "import" | "goal" | "delete"; ops: DraftOp[]; status: "pending" | "confirmed" | "cancelled" };
 
 // 数值字段提交前转 number，其余保持字符串
-const NUM = new Set(["kg", "totalMin", "sys", "dia", "value", "cm", "ml", "minutes", "kcal", "targetWeight", "planDays", ...Object.values(MULTI_FIELDS).flat().map(([k]) => k)]);
+// 时间类字段（HH:mm）保持字符串，其余多指标键转数值
+const NUM = new Set(["kg", "totalMin", "sys", "dia", "value", "cm", "ml", "minutes", "kcal", "targetWeight", "planDays", ...Object.values(MULTI_FIELDS).flat().map(([k]) => k).filter((k) => k !== "bedTime" && k !== "wakeTime")]);
 const FIELD: Record<string, string> = { weight: "kg", sleep: "totalMin", glucose: "value", waist: "cm", water: "ml" };
 const UNIT: Record<string, string> = { weight: "kg", sleep: "分钟", glucose: "mmol/L", waist: "cm", water: "ml" };
 
@@ -80,7 +81,7 @@ export function DraftCard({ draft, onDone }: { draft: Draft; onDone: (s: "confir
                     <span className="pair"><input className="n" value={r.sys} onChange={(e) => upd(i, "sys", e.target.value)} aria-label="收缩压" /><span className="u">/</span><input className="n" value={r.dia} onChange={(e) => upd(i, "dia", e.target.value)} aria-label="舒张压" /><span className="u">mmHg</span></span>
                   </>) : MULTI_FIELDS[g] ? (<>
                     {MULTI_FIELDS[g].filter(([k]) => r[k] != null).map(([k, label, unit]) => (
-                      <span className="pair" key={k}><span className="u">{label}</span><input className={`n${k === "steps" || k === "bmrKcal" ? " w" : ""}`} value={r[k]} onChange={(e) => upd(i, k, e.target.value)} aria-label={label} />{unit && <span className="u">{unit}</span>}</span>
+                      <span className="pair" key={k}><span className="u">{label}</span><input className={k === "bedTime" || k === "wakeTime" ? "t" : `n${k === "steps" || k === "bmrKcal" ? " w" : ""}`} value={r[k]} onChange={(e) => upd(i, k, e.target.value)} aria-label={label} />{unit && <span className="u">{unit}</span>}</span>
                     ))}
                   </>) : (<>
                     <span className="pair"><input className="n" value={r[FIELD[g]!]} onChange={(e) => upd(i, FIELD[g]!, e.target.value)} aria-label={meta.name} /><span className="u">{UNIT[g]}</span></span>

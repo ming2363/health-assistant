@@ -7,6 +7,7 @@ import { upsertWeight } from "../repo/weights";
 import { mergeActivity, upsertBody, upsertSleep } from "../repo/metrics";
 import { addWorkout } from "../repo/manual";
 import { WorkoutDetailSchema, WORKOUT_KINDS } from "../workout-detail";
+import type { DraftOp } from "../ask/drafts";
 
 const num = (min: number, max: number) => z.number().min(min).max(max).optional();
 const Date_ = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -223,6 +224,35 @@ export async function recognizeHealthImage(userId: number, imagePaths: string | 
   }
   if (r.type === "unknown") throw new HttpError(422, "NOT_RECOGNIZED");
   return r;
+}
+
+// 识别结果转问答草稿操作：与 saveImport 的落库范围一致（体重报告同时写体重历史和身体成分）
+export function importToOps(r: ImportResult): DraftOp[] {
+  switch (r.type) {
+    case "weight_report": {
+      const date = r.measuredAt.slice(0, 10);
+      return [
+        { g: "weight", date, kg: r.fields.weightKg },
+        { g: "body", date, time: r.measuredAt.slice(11), ...r.fields },
+      ];
+    }
+    case "weight_history":
+      return r.records.flatMap((rec) => [
+        { g: "weight" as const, date: rec.date, kg: rec.weightKg },
+        ...(rec.bmi != null || rec.bodyFatPct != null
+          ? [{ g: "body" as const, date: rec.date, time: rec.time, weightKg: rec.weightKg, bmi: rec.bmi, bodyFatPct: rec.bodyFatPct }]
+          : []),
+      ]);
+    case "sleep":
+      return [{ g: "sleep", date: r.date, ...r.fields }];
+    case "activity":
+    case "heart":
+      return [{ g: "activity", date: r.date, ...r.fields }];
+    case "workout":
+      return [{ g: "workout", date: r.date, kind: r.kind, minutes: r.minutes, kcal: r.kcal, ...(r.detail ? { detail: r.detail } : {}) }];
+    default:
+      return [];
+  }
 }
 
 export async function saveImport(userId: number, item: ImportResult & { imagePath?: string | null }) {

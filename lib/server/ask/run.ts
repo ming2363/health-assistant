@@ -4,7 +4,8 @@ import { addMessage, historyForModel, renameIfDefault } from "../repo/chat";
 import { parseSse } from "./sse";
 import { runTool, TOOLS } from "./tools";
 import { WRITE_TOOLS, WRITE_TOOL_NAMES, runWriteTool } from "./write-tools";
-import { attachDraftMessage } from "./drafts";
+import { attachDraftMessage, createDraft, parseOps } from "./drafts";
+import { recognizeHealthImage, importToOps } from "../import/health-image";
 import { DRAFT_GROUPS } from "@/lib/calc/draft-groups";
 import { today } from "../time";
 
@@ -26,7 +27,7 @@ export function thinkingExtra(level: ThinkingLevel = "off"): { enable_thinking: 
   return level === "off" ? { enable_thinking: false } : { enable_thinking: true, reasoning_effort: level };
 }
 
-export function askStream(userId: number, sessionId: number, question: string, model?: string, thinking: ThinkingLevel = "off"): ReadableStream<Uint8Array> {
+export function askStream(userId: number, sessionId: number, question: string, model?: string, thinking: ThinkingLevel = "off", imagePaths?: string[]): ReadableStream<Uint8Array> {
   return new ReadableStream({
     async start(ctrl) {
       const steps: string[] = [];
@@ -37,9 +38,29 @@ export function askStream(userId: number, sessionId: number, question: string, m
       let qText = "";
       try {
         const history = await historyForModel(sessionId);
-        await addMessage(sessionId, "user", question);
+        await addMessage(sessionId, "user", question, [], [], null, imagePaths?.length ? imagePaths : null);
         await renameIfDefault(sessionId, question);
-        const base: any[] = [{ role: "system", content: SYSTEM.replace("{today}", today()) }, ...history, { role: "user", content: question }];
+        // 带图提问：先走导入页同款视觉识别，识别出的数据直接生成待确认草稿，并把结果交给文字模型作答
+        let imgNote = "";
+        if (imagePaths?.length) {
+          const step = "识别图片内容…";
+          steps.push(step); ctrl.enqueue(event("step", { label: step }));
+          try {
+            const r = await recognizeHealthImage(userId, imagePaths);
+            const ops = parseOps(importToOps(r));
+            const id = await createDraft(userId, sessionId, "import", ops);
+            draftIds.push(id);
+            ctrl.enqueue(event("draft", { id, kind: "import", ops }));
+            const ex = `提取了：${[...new Set(ops.map((o) => DRAFT_GROUPS[o.g as keyof typeof DRAFT_GROUPS]?.name ?? o.g))].join("、")}`;
+            if (!steps.includes(ex)) { steps.push(ex); ctrl.enqueue(event("step", { label: ex })); }
+            imgNote = `\n\n[系统已识别用户图片并生成待确认草稿，数据如下。回答时结合这些数据；草稿已存在，不要再调用 propose_import 重复生成]\n${JSON.stringify(r)}`;
+          } catch {
+            const miss = "图片未识别到健康数据";
+            if (!steps.includes(miss)) { steps.push(miss); ctrl.enqueue(event("step", { label: miss })); }
+            imgNote = "\n\n[用户上传了图片，但未能从中识别出健康数据。如实告知用户，并尽力回答其文字问题；可建议图片清晰完整或改用文字描述]";
+          }
+        }
+        const base: any[] = [{ role: "system", content: SYSTEM.replace("{today}", today()) }, ...history, { role: "user", content: question + imgNote }];
         let messages = base;
         let round = 0;
         let cur = model;

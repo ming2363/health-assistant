@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { MEAL_LABEL, type MealType } from "@/lib/calc/meal-type";
 import { sumTotals } from "@/lib/calc/nutrition";
 import { compressImage } from "@/components/compress";
+import { usePhotoPicker } from "@/components/PhotoPicker";
 import { api } from "@/components/api";
 import { Shell } from "@/components/Shell";
 import { Sheet } from "@/components/Sheet";
@@ -173,6 +174,7 @@ function DishSheet({ dish, onClose, onSaved }: { dish: Dish | null; onClose: () 
     for (const f of Array.from(files).slice(0, 3 - count)) next.push({ file: await compressImage(f), url: URL.createObjectURL(f) });
     setAdded(next);
   }
+  const { openPicker: pickPhoto, pickerEl } = usePhotoPicker((files) => void pick(files), true);
   async function estimate() {
     setBusy("estimate"); setEstErr(false);
     try {
@@ -207,11 +209,11 @@ function DishSheet({ dish, onClose, onSaved }: { dish: Dish | null; onClose: () 
         {saveErr && <div className="form-fail">保存失败</div>}
         <div className="group ref-box">
           <div className="ref-head"><span>参考照片（1–3 张）</span><span className="num">{count} / 3</span></div>
-          <input type="file" accept="image/*" multiple className="hidden" id="dishPhotoInput" onChange={(e) => { void pick(e.target.files); e.target.value = ""; }} />
+          {pickerEl}
           <div className="ref-list">
             {images.map((im) => <div className="ref-thumb" key={im.id}><img src={`/health/api/files/${im.path}`} alt="参考图" /><button type="button" className="ref-del" aria-label="删除参考图" onClick={() => dish && void api(`/api/dishes/${dish.id}/images/${im.id}`, { method: "DELETE" }).then(() => setImages((xs) => xs.filter((x) => x.id !== im.id))) }><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round"><path d="M18 6L6 18M6 6l12 12" /></svg></button></div>)}
             {added.map((a, i) => <div className="ref-thumb" key={i}><img src={a.url} alt="参考图" /><button type="button" className="ref-del" aria-label="删除参考图" onClick={() => setAdded((xs) => xs.filter((_, idx) => idx !== i))}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round"><path d="M18 6L6 18M6 6l12 12" /></svg></button></div>)}
-            {count < 3 && <button type="button" className="ref-add" onClick={() => document.getElementById("dishPhotoInput")?.click()}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg><span>选照片</span></button>}
+            {count < 3 && <button type="button" className="ref-add" onClick={pickPhoto}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg><span>选照片</span></button>}
           </div>
         </div>
         <div className="group">

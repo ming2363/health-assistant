@@ -45,8 +45,20 @@
 
 /* 对话消息流 */
 .chat-stream{display:grid;gap:16px}
-.msg-user{display:flex;justify-content:flex-end}
+.msg-user{display:flex;justify-content:flex-end;flex-wrap:wrap}
 .msg-user .bubble{max-width:84%;padding:12px 16px;border-radius:18px 18px 4px 18px;background:var(--tint);color:#fff;font-size:15px;line-height:1.5;word-break:break-word}
+.msg-imgs{width:100%;display:flex;justify-content:flex-end;gap:6px;margin-bottom:6px}
+.msg-imgs img{width:88px;height:88px;object-fit:cover;border-radius:12px;border:1px solid var(--sep)}
+
+/* 提问框附图 */
+.ask-imgs{display:flex;align-items:center;gap:8px;padding:0 4px 8px;flex-wrap:wrap}
+.ask-img{position:relative;width:56px;height:56px;border-radius:10px;overflow:visible}
+.ask-img img{width:56px;height:56px;object-fit:cover;border-radius:10px;border:1px solid var(--sep);display:block}
+.ask-img button{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:10px;background:var(--label2);color:#fff;font-size:13px;line-height:1;display:grid;place-items:center}
+.ask-img.up{display:grid;place-items:center;background:var(--fill);font-size:11px;color:var(--label2);border-radius:10px}
+.ask-img-err{font-size:12px;color:var(--red)}
+.ask-attach{flex:none;color:var(--label2)}
+.ask-attach[disabled]{opacity:.4}
 
 .msg-ai{background:var(--bg2);border-radius:var(--r-lg);overflow:hidden}
 .tool-step{display:flex;align-items:center;gap:8px;padding:12px 16px 0;font-size:13px;color:var(--label2)}
