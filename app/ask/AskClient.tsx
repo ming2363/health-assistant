@@ -1,5 +1,6 @@
 "use client";
 import { plainText } from "@/lib/calc/plainText";
+import { MAX_ASK_IMAGES } from "@/lib/ask-limits";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { VoiceButton } from "@/components/VoiceButton";
@@ -45,7 +46,7 @@ export function AskClient({ initialQ }: { initialQ: string }) {
 
   async function addImgs(files: FileList) {
     if (upBusy) return;
-    const room = 3 - imgs.length;
+    const room = MAX_ASK_IMAGES - imgs.length;
     const list = Array.from(files).filter((f) => f.type.startsWith("image/")).slice(0, room);
     if (!list.length) return;
     setUpBusy(true); setUpErr("");
@@ -55,7 +56,7 @@ export function AskClient({ initialQ }: { initialQ: string }) {
       const res = await fetch("/health/api/ask/images", { method: "POST", body: fd, credentials: "same-origin" });
       if (!res.ok) throw new Error();
       const d = (await res.json()) as { paths: string[] };
-      setImgs((xs) => [...xs, ...d.paths].slice(0, 3));
+      setImgs((xs) => [...xs, ...d.paths].slice(0, MAX_ASK_IMAGES));
     } catch { setUpErr("图片上传失败，请重试"); } finally { setUpBusy(false); }
   }
   const { openPicker, pickerEl } = usePhotoPicker((files) => void addImgs(files), true);
@@ -173,7 +174,7 @@ export function AskClient({ initialQ }: { initialQ: string }) {
               <form className="ask-box" onSubmit={submit}>
                 <Icon name="search" />
                 <input placeholder="问问健康助手…" autoComplete="off" value={input} onChange={(e) => setInput(e.target.value)} />
-                <button type="button" className="icon-btn ask-attach" aria-label="添加图片" disabled={busy || upBusy || imgs.length >= 3} onClick={openPicker}><Icon name="camera" size={20} /></button>
+                <button type="button" className="icon-btn ask-attach" aria-label="添加图片" disabled={busy || upBusy || imgs.length >= MAX_ASK_IMAGES} onClick={openPicker}><Icon name="camera" size={20} /></button>
                 <VoiceButton onText={(t) => setInput((s) => (s ? `${s}，${t}` : t))} />
                 <button type="submit" className="btn btn-fill" disabled={busy || upBusy || (!input.trim() && !imgs.length)}>提问</button>
               </form>

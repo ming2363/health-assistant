@@ -3,13 +3,14 @@ import { requireUser } from "@/lib/server/auth";
 import { ownsSession } from "@/lib/server/repo/chat";
 import { askStream } from "@/lib/server/ask/run";
 import { errorResponse, HttpError } from "@/lib/server/errors";
+import { MAX_ASK_IMAGES } from "@/lib/ask-limits";
 
 const Body = z.object({
   // 支持粘贴其他 AI 的对话记录来提取数据
   text: z.string().trim().min(1).max(8000),
   model: z.string().min(1).max(64).optional(),
   thinking: z.enum(["off", "low", "medium", "high"]).default("off"),
-  images: z.array(z.string().min(1).max(200)).max(3).optional(),
+  images: z.array(z.string().min(1).max(200)).max(MAX_ASK_IMAGES).optional(),
 });
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {

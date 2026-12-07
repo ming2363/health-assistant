@@ -89,13 +89,13 @@ describe("问答带图提问", () => {
     expect(text).toContain("event: done");
   });
 
-  it("拒绝引用他人图片路径；上传接口限 3 张", async () => {
+  it("拒绝引用他人图片路径；上传接口限 6 张", async () => {
     close = (await startFakeToolbox({ users: { t: ME } })).close;
     const { id } = await (await createSessionApi(req("t", "POST"))).json();
     const r = await ask(req("t", "POST", { text: "x", images: ["8/2026/11/a.jpg"] }), params(id));
     expect(r.status).toBe(400);
     const fd = new FormData();
-    for (let i = 0; i < 4; i++) fd.append("image", jpg(), "a.jpg");
+    for (let i = 0; i < 7; i++) fd.append("image", jpg(), "a.jpg");
     expect((await upload(new Request("http://x", { method: "POST", headers: { cookie: "tb_session=t" }, body: fd }))).status).toBe(400);
     const ok = new FormData();
     ok.append("image", jpg(), "a.jpg");
