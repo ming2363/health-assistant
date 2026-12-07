@@ -43,6 +43,11 @@ export function clearAuthCache() {
   cache.clear();
 }
 
+// 埋点转发到百宝箱：失败静默，不影响页面使用
+export async function reportEvents(userId: number | null, events: unknown): Promise<void> {
+  await fetch(`${env().TOOLBOX_INTERNAL_URL}/api/internal/events`, { method: "POST", headers: headers(), body: JSON.stringify({ userId, events }) }).catch(() => {});
+}
+
 function chatBody(userId: number, r: ChatReq, stream: boolean) {
   // 健康小助手的场景不需要深度思考，默认关闭；显式传入 extra 时以传入为准
   return JSON.stringify({ userId, purpose: r.purpose, ...(r.model ? { model: r.model } : {}), messages: r.messages, tools: r.tools, tool_choice: r.toolChoice, responseFormat: r.responseFormat ?? "text", maxTokens: r.maxTokens, stream, extra: r.extra ?? { enable_thinking: false } });
