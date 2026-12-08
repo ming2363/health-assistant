@@ -17,7 +17,7 @@
 .sess-item .s-sub{font-size:13px;color:var(--label2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* 顶部大提问框（含按住说话按钮） */
-.ask-bar-wrap{display:grid;gap:8px}
+.ask-bar-wrap{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
 .ask-controls{display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap}
 .ask-controls .model-line{width:auto;padding:2px 6px}
 .think-box{margin:12px 16px 0;padding:8px 12px;border-radius:10px;background:var(--bg);font-size:13px;color:var(--label2)}
@@ -49,6 +49,9 @@
 .msg-user .bubble{max-width:84%;padding:12px 16px;border-radius:18px 18px 4px 18px;background:var(--tint);color:#fff;font-size:15px;line-height:1.5;word-break:break-word}
 .msg-imgs{width:100%;display:flex;justify-content:flex-end;gap:6px;margin-bottom:6px}
 .msg-imgs img{width:88px;height:88px;object-fit:cover;border-radius:12px;border:1px solid var(--sep)}
+.msg-files{width:100%;display:flex;justify-content:flex-end;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.msg-file{display:inline-flex;align-items:center;gap:5px;max-width:240px;padding:5px 9px;border-radius:9px;background:var(--fill);font-size:12px;color:var(--label2)}
+.msg-file .mf-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 
 .msg-ai{background:var(--bg2);border-radius:var(--r-lg);overflow:hidden}

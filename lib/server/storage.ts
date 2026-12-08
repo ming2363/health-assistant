@@ -36,3 +36,28 @@ export async function imageDataUrl(userId: number, rel: string): Promise<string>
   if (!img) throw new HttpError(404, "NOT_FOUND");
   return `data:${img.type};base64,${img.data.toString("base64")}`;
 }
+
+export const MAX_FILE_BYTES = 10 * 1024 * 1024;
+const FILE_EXTS = new Set(["txt", "md", "csv", "json", "log", "docx", "xlsx", "pptx"]);
+
+// 问答附件文件：只收白名单扩展名，路径布局与图片一致（用户 id 开头）
+export async function saveFile(userId: number, file: Blob, ext: string): Promise<string> {
+  if (!FILE_EXTS.has(ext) || file.size === 0 || file.size > MAX_FILE_BYTES) throw new HttpError(400, "BAD_FILE");
+  const now = new Date();
+  const rel = `${userId}/${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, "0")}/${crypto.randomUUID()}.${ext}`;
+  const abs = path.resolve(env().UPLOAD_DIR, rel);
+  await fs.mkdir(path.dirname(abs), { recursive: true });
+  await fs.writeFile(abs, Buffer.from(await file.arrayBuffer()));
+  return rel;
+}
+
+export async function readDocument(userId: number, rel: string): Promise<Buffer | null> {
+  const parts = rel.split("/");
+  if (parts[0] !== String(userId) || parts.some((p) => p === ".." || p === "")) return null;
+  if (!FILE_EXTS.has(rel.split(".").pop() ?? "")) return null;
+  try {
+    return await fs.readFile(path.resolve(env().UPLOAD_DIR, rel));
+  } catch {
+    return null;
+  }
+}

@@ -323,5 +323,8 @@ button.row:active,a.row:active{background:var(--press)}
 .ask-img button{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:10px;background:var(--label2);color:#fff;font-size:13px;line-height:1;display:grid;place-items:center}
 .ask-img.up{display:grid;place-items:center;background:var(--fill);font-size:11px;color:var(--label2);border-radius:10px}
 .ask-img-err{font-size:12px;color:var(--red)}
+.ask-file{position:relative;display:inline-flex;align-items:center;gap:6px;max-width:200px;padding:8px 10px;border:1px solid var(--sep);border-radius:10px;background:var(--fill);font-size:12px;color:var(--label2)}
+.ask-file .af-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ask-file button{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:10px;background:var(--label2);color:#fff;font-size:13px;line-height:1;display:grid;place-items:center}
 .ask-attach{flex:none;color:var(--label2)}
 .ask-attach[disabled]{opacity:.4}

@@ -1,4 +1,4 @@
-type Name = "home" | "user" | "settings" | "plus" | "chev" | "search" | "heart" | "compass" | "chevLeft" | "today" | "food" | "ask" | "data" | "camera" | "mic" | "bowl" | "scale" | "image" | "pulse";
+type Name = "home" | "user" | "settings" | "plus" | "chev" | "search" | "heart" | "compass" | "chevLeft" | "today" | "food" | "ask" | "data" | "camera" | "mic" | "bowl" | "scale" | "image" | "pulse" | "file";
 const PATHS: Record<Name, React.ReactNode> = {
   home: <path d="M4 11.5 12 5l8 6.5V20h-5v-5h-6v5H4z" />,
   user: <><circle cx="12" cy="8" r="3.8" /><path d="M4.5 20.5c1.4-3.6 4.2-5.5 7.5-5.5s6.1 1.9 7.5 5.5" /></>,
@@ -19,6 +19,7 @@ const PATHS: Record<Name, React.ReactNode> = {
   scale: <><rect x="4" y="4" width="16" height="16" rx="4" /><path d="M9 10a3 3 0 0 1 6 0" /></>,
   image: <><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M4 15l4.5-4 4 3.5L15 12l5 4" /></>,
   pulse: <path d="M3 12h4l3-7 4 14 3-7h4" />,
+  file: <><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4" /></>,
 };
 export function Icon({ name, size = 20 }: { name: Name; size?: number }) {
   return (

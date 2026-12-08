@@ -1,6 +1,7 @@
 import { aiChatStream, aiModels } from "../toolbox";
 import { HttpError } from "../errors";
-import { addMessage, historyForModel, renameIfDefault } from "../repo/chat";
+import { addMessage, historyForModel, renameIfDefault, type MsgFile } from "../repo/chat";
+import { extractFileText } from "./files";
 import { parseSse } from "./sse";
 import { runTool, TOOLS } from "./tools";
 import { WRITE_TOOLS, WRITE_TOOL_NAMES, runWriteTool } from "./write-tools";
@@ -33,7 +34,7 @@ export function thinkingExtra(level: ThinkingLevel = "off"): { enable_thinking: 
   return level === "off" ? { enable_thinking: false } : { enable_thinking: true, reasoning_effort: level };
 }
 
-export function askStream(userId: number, sessionId: number, question: string, model?: string, thinking: ThinkingLevel = "off", imagePaths?: string[]): ReadableStream<Uint8Array> {
+export function askStream(userId: number, sessionId: number, question: string, model?: string, thinking: ThinkingLevel = "off", imagePaths?: string[], files?: MsgFile[]): ReadableStream<Uint8Array> {
   return new ReadableStream({
     async start(ctrl) {
       const steps: string[] = [];
@@ -44,7 +45,7 @@ export function askStream(userId: number, sessionId: number, question: string, m
       let qText = "";
       try {
         const history = await historyForModel(sessionId);
-        await addMessage(sessionId, "user", question, [], [], null, imagePaths?.length ? imagePaths : null);
+        await addMessage(sessionId, "user", question, [], [], null, imagePaths?.length ? imagePaths : null, files?.length ? files : null);
         await renameIfDefault(sessionId, question);
         // 带图提问：每张图独立识别（多张图可能是不同页面，如两次运动），合并结果生成待确认草稿，再交给文字模型作答
         let imgNote = "";
@@ -121,7 +122,23 @@ export function askStream(userId: number, sessionId: number, question: string, m
           }
           imgNote = notes.join("");
         }
-        const base: any[] = [{ role: "system", content: SYSTEM.replace("{today}", today()) }, ...history, { role: "user", content: question + imgNote }];
+        // 附件文件：提取文本交给文字模型，含健康数据时按 SYSTEM 规则出确认草稿
+        let fileNote = "";
+        if (files?.length) {
+          const parts: string[] = [];
+          for (const f of files) {
+            const step = `读取文件：${f.name}`;
+            steps.push(step); ctrl.enqueue(event("step", { label: step }));
+            try {
+              const text = await extractFileText(userId, f.p);
+              parts.push(`[用户上传了文件「${f.name}」，内容如下。结合对话回答；如含可入库的健康数据，按规则整理成草稿请用户确认]\n${text}`);
+            } catch {
+              parts.push(`[用户上传的文件「${f.name}」无法读取内容。如实告知用户，可改用文字粘贴或截图]`);
+            }
+          }
+          fileNote = `\n\n${parts.join("\n\n")}`;
+        }
+        const base: any[] = [{ role: "system", content: SYSTEM.replace("{today}", today()) }, ...history, { role: "user", content: question + imgNote + fileNote }];
         let messages = base;
         let round = 0;
         let cur = model;

@@ -1,6 +1,6 @@
 "use client";
 import { plainText } from "@/lib/calc/plainText";
-import { MAX_ASK_IMAGES } from "@/lib/ask-limits";
+import { ASK_FILE_ACCEPT, MAX_ASK_FILES, MAX_ASK_IMAGES } from "@/lib/ask-limits";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { VoiceButton } from "@/components/VoiceButton";
@@ -13,11 +13,13 @@ import { ModelPicker } from "@/components/ModelPicker";
 import { ThinkingPicker, type ThinkingLevel } from "@/components/ThinkingPicker";
 import { DraftCard, type Draft } from "./DraftCard";
 import { usePhotoPicker } from "@/components/PhotoPicker";
-import { uploadAskImages } from "@/components/compress";
+import { uploadAskFiles, uploadAskImages } from "@/components/compress";
+import { pdfToImages, pdfToText } from "@/components/pdf-to-images";
 import "./ask.css";
 
 type Ref = { label: string; href: string };
-type Msg = { id?: number; tmp?: number; role: "user" | "assistant"; content: string; reasoning?: string; steps: string[]; refs: Ref[]; error?: string; question?: string; drafts?: Draft[]; opts?: string[] | null; qText?: string; images?: string[] | null };
+type MsgFile = { p: string; name: string };
+type Msg = { id?: number; tmp?: number; role: "user" | "assistant"; content: string; reasoning?: string; steps: string[]; refs: Ref[]; error?: string; question?: string; drafts?: Draft[]; opts?: string[] | null; qText?: string; images?: string[] | null; files?: MsgFile[] | null };
 type Session = { id: number; title: string; updatedAt: string };
 
 const fileUrl = (p: string) => `/health/api/files/${p.split("/").map(encodeURIComponent).join("/")}`;
@@ -38,6 +40,8 @@ export function AskClient({ initialQ, initialImgs = [] }: { initialQ: string; in
   const [model, setModel] = useState<string | null>(null);
   const [thinking, setThinking] = useState<ThinkingLevel>("off");
   const [imgs, setImgs] = useState<string[]>(initialImgs);
+  const [docFiles, setDocFiles] = useState<MsgFile[]>([]);
+  const fileRef = useRef<HTMLInputElement>(null);
   const [upBusy, setUpBusy] = useState(false);
   const [upErr, setUpErr] = useState("");
   const tmpSeq = useRef(0);
@@ -61,6 +65,35 @@ export function AskClient({ initialQ, initialImgs = [] }: { initialQ: string; in
     } catch { setUpErr("图片上传失败，请重试"); } finally { setUpBusy(false); }
   }
   const { openPicker, pickerEl } = usePhotoPicker((files) => void addImgs(files), true);
+
+  // 附件文件：PDF 有文字层就提文本，扫描件转图片走视觉识别；其余原样上传由服务器提取
+  async function addFiles(list: FileList) {
+    if (upBusy) return;
+    setUpBusy(true); setUpErr("");
+    try {
+      const out: MsgFile[] = [];
+      const newImgs: string[] = [];
+      let imgRoom = MAX_ASK_IMAGES - imgs.length;
+      for (const f of Array.from(list)) {
+        if (/\.pdf$/i.test(f.name)) {
+          const text = await pdfToText(f).catch(() => "");
+          if (text.length >= 50) {
+            if (docFiles.length + out.length >= MAX_ASK_FILES) break;
+            out.push(...await uploadAskFiles([new File([text], f.name.replace(/\.pdf$/i, ".txt"), { type: "text/plain" })], 1));
+          } else if (imgRoom > 0) {
+            const pages = (await pdfToImages(f)).map((b, i) => new File([b], `${f.name}-${i + 1}.jpg`, { type: "image/jpeg" }));
+            const ps = await uploadAskImages(pages, imgRoom);
+            newImgs.push(...ps); imgRoom -= ps.length;
+          }
+        } else {
+          if (docFiles.length + out.length >= MAX_ASK_FILES) break;
+          out.push(...await uploadAskFiles([f], 1));
+        }
+      }
+      if (out.length) setDocFiles((xs) => [...xs, ...out].slice(0, MAX_ASK_FILES));
+      if (newImgs.length) setImgs((xs) => [...xs, ...newImgs].slice(0, MAX_ASK_IMAGES));
+    } catch { setUpErr("文件上传失败，请重试"); } finally { setUpBusy(false); }
+  }
 
   async function loadSessions(active?: number | null, keepView = false) {
     const r = await api<{ sessions: Session[] }>("/api/ask/sessions");
@@ -96,10 +129,11 @@ export function AskClient({ initialQ, initialImgs = [] }: { initialQ: string; in
   }
   async function ask(raw: string, fresh = false, retrySid?: number) {
     const sendImgs = retrySid ? [] : imgs;
-    const q = raw.trim() || (sendImgs.length ? "帮我识别图片里的健康数据" : "");
+    const sendFiles = retrySid ? [] : docFiles;
+    const q = raw.trim() || (sendImgs.length ? "帮我识别图片里的健康数据" : sendFiles.length ? "帮我分析文件里的健康数据" : "");
     if (!q || busy) return;
     stick.current = true;
-    setBusy(true); setInput(""); setImgs([]); setUpErr("");
+    setBusy(true); setInput(""); setImgs([]); setDocFiles([]); setUpErr("");
     if (typeof location !== "undefined" && location.search) history.replaceState(null, "", location.pathname);
     // 重试：沿用它所在的那条会话，不新建
     let sid = retrySid ?? (fresh ? null : current);
@@ -113,10 +147,10 @@ export function AskClient({ initialQ, initialImgs = [] }: { initialQ: string; in
         if (fresh) setMessages([]);
       }
       const next: Msg[] = fresh || (!current && !retrySid) ? [] : messages;
-      setMessages([...next, { role: "user", content: q, steps: [], refs: [], images: sendImgs }]);
+      setMessages([...next, { role: "user", content: q, steps: [], refs: [], images: sendImgs, files: sendFiles }]);
       const ai: Msg = { tmp, role: "assistant", content: "", steps: [], refs: [], question: q };
       setMessages((xs) => [...xs, ai]);
-      const res = await fetch(`/health/api/ask/sessions/${sid}/messages`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: q, ...(model ? { model } : {}), thinking, ...(sendImgs.length ? { images: sendImgs } : {}) }), credentials: "same-origin" });
+      const res = await fetch(`/health/api/ask/sessions/${sid}/messages`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: q, ...(model ? { model } : {}), thinking, ...(sendImgs.length ? { images: sendImgs } : {}), ...(sendFiles.length ? { files: sendFiles } : {}) }), credentials: "same-origin" });
       if (!res.ok) throw new Error();
       for await (const e of readEvents(res)) {
         if (e.event === "step") patchAi((m) => ({ steps: [...m.steps, e.data.label] }));
@@ -162,12 +196,18 @@ export function AskClient({ initialQ, initialImgs = [] }: { initialQ: string; in
           <div className="session-panel"><div className="group"><div className="sess-head"><h2>会话列表</h2><button type="button" className="text-btn" style={{ padding: 0, fontSize: 14, fontWeight: 600 }} onClick={newChat}>+ 新对话</button></div>{SessionList}</div></div>
           <div className="stack">
             <div className="ask-bar-wrap">
-              {(imgs.length > 0 || upBusy || upErr) && (
+              {(imgs.length > 0 || docFiles.length > 0 || upBusy || upErr) && (
                 <div className="ask-imgs">
                   {imgs.map((p) => (
                     <span className="ask-img" key={p}>
                       <img src={fileUrl(p)} alt="待提问图片" />
                       <button type="button" aria-label="移除图片" onClick={() => setImgs((xs) => xs.filter((x) => x !== p))}>×</button>
+                    </span>
+                  ))}
+                  {docFiles.map((f) => (
+                    <span className="ask-file" key={f.p}>
+                      <Icon name="file" size={14} /><span className="af-name">{f.name}</span>
+                      <button type="button" aria-label="移除文件" onClick={() => setDocFiles((xs) => xs.filter((x) => x.p !== f.p))}>×</button>
                     </span>
                   ))}
                   {upBusy && <span className="ask-img up">上传中…</span>}
@@ -178,8 +218,10 @@ export function AskClient({ initialQ, initialImgs = [] }: { initialQ: string; in
                 <Icon name="search" />
                 <input placeholder="问问健康助手…" autoComplete="off" value={input} onChange={(e) => setInput(e.target.value)} />
                 <button type="button" className="icon-btn ask-attach" aria-label="添加图片" disabled={busy || upBusy || imgs.length >= MAX_ASK_IMAGES} onClick={openPicker}><Icon name="camera" size={20} /></button>
+                <button type="button" className="icon-btn ask-attach" aria-label="添加文件" disabled={busy || upBusy || docFiles.length >= MAX_ASK_FILES} onClick={() => fileRef.current?.click()}><Icon name="file" size={20} /></button>
+                <input ref={fileRef} type="file" accept={ASK_FILE_ACCEPT} multiple className="hidden" onChange={(e) => { if (e.target.files?.length) void addFiles(e.target.files); e.target.value = ""; }} />
                 <VoiceButton onText={(t) => setInput((s) => (s ? `${s}，${t}` : t))} />
-                <button type="submit" className="btn btn-fill" disabled={busy || upBusy || (!input.trim() && !imgs.length)}>提问</button>
+                <button type="submit" className="btn btn-fill" disabled={busy || upBusy || (!input.trim() && !imgs.length && !docFiles.length)}>提问</button>
               </form>
               <div className="ask-controls">
                 <ModelPicker purpose="text" value={model} onChange={setModel} />
@@ -197,6 +239,7 @@ export function AskClient({ initialQ, initialImgs = [] }: { initialQ: string; in
                 {messages.map((m, i) => m.role === "user" ? (
                   <div className="msg-user" key={i}>
                     {!!m.images?.length && <div className="msg-imgs">{m.images.map((p) => <img key={p} src={fileUrl(p)} alt="提问图片" />)}</div>}
+                    {!!m.files?.length && <div className="msg-files">{m.files.map((f) => <span className="msg-file" key={f.p}><Icon name="file" size={14} /><span className="mf-name">{f.name}</span></span>)}</div>}
                     <div className="bubble">{m.content}</div>
                   </div>
                 ) : (

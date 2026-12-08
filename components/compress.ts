@@ -73,3 +73,14 @@ export async function uploadAskImages(files: File[], room: number): Promise<stri
   if (!res.ok) throw new Error("上传失败");
   return ((await res.json()) as { paths: string[] }).paths;
 }
+
+// 问答附件上传：原样传 /api/ask/files，返回服务端路径与文件名
+export async function uploadAskFiles(files: File[], room: number): Promise<Array<{ p: string; name: string }>> {
+  const list = files.slice(0, room);
+  if (!list.length) return [];
+  const fd = new FormData();
+  for (const f of list) fd.append("file", f, f.name);
+  const res = await fetch("/health/api/ask/files", { method: "POST", body: fd, credentials: "same-origin" });
+  if (!res.ok) throw new Error("上传失败");
+  return ((await res.json()) as { files: Array<{ p: string; name: string }> }).files;
+}
