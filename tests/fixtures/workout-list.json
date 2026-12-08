@@ -1,103 +1,201 @@
 [
   {
     "type": "workout",
-    "date": "2026-12-01",
+    "date": "2026-11-10",
     "kind": "力量训练",
-    "minutes": 11,
-    "kcal": 65,
+    "minutes": 20,
+    "kcal": 100,
     "detail": {
       "name": "哑铃训练",
       "time": "16:40",
-      "seconds": 680,
-      "kcalTotal": 85,
-      "hr": {"avg": 120, "max": 157},
-      "zones": [260, 237, 139, 19],
-      "effect": {"aer": {"v": 1.3}, "ana": {"v": 0.5}},
-      "load": 7,
+      "seconds": 1200,
+      "kcalTotal": 150,
+      "hr": {
+        "avg": 110,
+        "max": 150
+      },
+      "zones": [
+        260,
+        237,
+        139,
+        19
+      ],
+      "effect": {
+        "aer": {
+          "v": 1.3
+        },
+        "ana": {
+          "v": 0.5
+        }
+      },
+      "load": 10,
       "rec": 3,
       "vit": 1
     }
   },
   {
     "type": "workout",
-    "date": "2026-12-01",
+    "date": "2026-11-10",
     "kind": "跑步",
-    "minutes": 54,
-    "kcal": 331,
+    "minutes": 25,
+    "kcal": 140,
     "detail": {
       "name": "室内跑步",
       "time": "16:52",
-      "seconds": 3237,
-      "main": {"v": "5.37", "u": "公里"},
-      "kcalTotal": 427,
-      "steps": 6208,
-      "hr": {"avg": 129, "max": 165},
-      "pace": {"avg": 602, "best": 350, "per": "公里"},
-      "cadence": {"avg": 119, "max": 172},
-      "stride": {"avg": 83, "max": 104},
-      "effect": {"aer": {"v": 2.5, "t": "保持"}, "ana": {"v": 0.4}},
-      "load": 50,
+      "seconds": 1500,
+      "main": {
+        "v": "5.37",
+        "u": "公里"
+      },
+      "kcalTotal": 190,
+      "steps": 5100,
+      "hr": {
+        "avg": 113,
+        "max": 154
+      },
+      "pace": {
+        "avg": 602,
+        "best": 350,
+        "per": "公里"
+      },
+      "cadence": {
+        "avg": 119,
+        "max": 172
+      },
+      "stride": {
+        "avg": 83,
+        "max": 104
+      },
+      "effect": {
+        "aer": {
+          "v": 2.5,
+          "t": "保持"
+        },
+        "ana": {
+          "v": 0.4
+        }
+      },
+      "load": 15,
       "rec": 16,
       "vit": 9
     }
   },
   {
     "type": "workout",
-    "date": "2026-12-01",
+    "date": "2026-11-10",
     "kind": "游泳",
-    "minutes": 21,
-    "kcal": 71,
+    "minutes": 30,
+    "kcal": 180,
     "detail": {
       "name": "泳池游泳",
       "time": "20:00",
-      "seconds": 1271,
-      "main": {"v": "250", "u": "米"},
-      "kcalTotal": 79,
-      "hr": {"avg": 111, "max": 137},
-      "swim": {"stroke": "蛙泳", "laps": 10, "strokes": 72, "swolfAvg": 134, "swolfBest": 74},
-      "pace": {"avg": 508, "best": 284, "per": "100米"},
-      "effect": {"aer": {"v": 1.1}},
-      "load": 8,
+      "seconds": 1800,
+      "main": {
+        "v": "250",
+        "u": "米"
+      },
+      "kcalTotal": 230,
+      "hr": {
+        "avg": 116,
+        "max": 158
+      },
+      "swim": {
+        "stroke": "蛙泳",
+        "laps": 10,
+        "strokes": 72,
+        "swolfAvg": 134,
+        "swolfBest": 74
+      },
+      "pace": {
+        "avg": 508,
+        "best": 284,
+        "per": "100米"
+      },
+      "effect": {
+        "aer": {
+          "v": 1.1
+        }
+      },
+      "load": 20,
       "rec": 14,
       "vit": 5
     }
   },
   {
     "type": "workout",
-    "date": "2026-12-03",
+    "date": "2026-11-12",
     "kind": "力量训练",
-    "minutes": 9,
-    "kcal": 28,
+    "minutes": 35,
+    "kcal": 220,
     "detail": {
       "name": "哑铃训练",
       "time": "15:34",
-      "seconds": 551,
-      "kcalTotal": 37,
-      "hr": {"avg": 117, "max": 153},
-      "zones": [173, 104, 37, 1],
-      "effect": {"aer": {"v": 0.6}, "ana": {"v": 0.1}},
-      "load": 2
+      "seconds": 2100,
+      "kcalTotal": 270,
+      "hr": {
+        "avg": 119,
+        "max": 162
+      },
+      "zones": [
+        173,
+        104,
+        37,
+        1
+      ],
+      "effect": {
+        "aer": {
+          "v": 0.6
+        },
+        "ana": {
+          "v": 0.1
+        }
+      },
+      "load": 25
     }
   },
   {
     "type": "workout",
-    "date": "2026-12-03",
+    "date": "2026-11-12",
     "kind": "跑步",
-    "minutes": 60,
-    "kcal": 402,
+    "minutes": 40,
+    "kcal": 260,
     "detail": {
       "name": "室内跑步",
       "time": "15:46",
-      "seconds": 3605,
-      "main": {"v": "5.29", "u": "公里"},
-      "kcalTotal": 509,
-      "steps": 6110,
-      "hr": {"avg": 138, "max": 173},
-      "pace": {"avg": 682, "best": 346, "per": "公里"},
-      "cadence": {"avg": 109, "max": 168},
-      "stride": {"avg": 82, "max": 104},
-      "effect": {"aer": {"v": 3.5, "t": "提高"}, "ana": {"v": 0.4}},
-      "load": 81,
+      "seconds": 2400,
+      "main": {
+        "v": "5.29",
+        "u": "公里"
+      },
+      "kcalTotal": 310,
+      "steps": 5400,
+      "hr": {
+        "avg": 122,
+        "max": 166
+      },
+      "pace": {
+        "avg": 682,
+        "best": 346,
+        "per": "公里"
+      },
+      "cadence": {
+        "avg": 109,
+        "max": 168
+      },
+      "stride": {
+        "avg": 82,
+        "max": 104
+      },
+      "effect": {
+        "aer": {
+          "v": 3.5,
+          "t": "提高"
+        },
+        "ana": {
+          "v": 0.4
+        }
+      },
+      "load": 30,
       "rec": 24,
       "vit": 10
     }

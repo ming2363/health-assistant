@@ -1,8 +1,44 @@
 [
-  {"date":"2026-12-01","time":"13:23","weightKg":75.5,"bmi":26.1,"bodyFatPct":24.1},
-  {"date":"2026-12-02","time":"10:29","weightKg":76.1,"bmi":26.3,"bodyFatPct":24.3},
-  {"date":"2026-12-03","time":"11:31","weightKg":75.9,"bmi":26.3,"bodyFatPct":24.2},
-  {"date":"2026-12-04","time":"10:30","weightKg":75.8,"bmi":26.2,"bodyFatPct":24.1},
-  {"date":"2026-12-05","time":"11:27","weightKg":75.6,"bmi":26.2,"bodyFatPct":24.1},
-  {"date":"2026-12-06","time":"10:09","weightKg":75.4,"bmi":26.1,"bodyFatPct":23.8}
+  {
+    "date": "2026-11-01",
+    "time": "13:23",
+    "weightKg": 70,
+    "bmi": 24,
+    "bodyFatPct": 22
+  },
+  {
+    "date": "2026-11-02",
+    "time": "10:29",
+    "weightKg": 70.3,
+    "bmi": 24.1,
+    "bodyFatPct": 22.2
+  },
+  {
+    "date": "2026-11-03",
+    "time": "11:31",
+    "weightKg": 70.6,
+    "bmi": 24.2,
+    "bodyFatPct": 22.4
+  },
+  {
+    "date": "2026-11-04",
+    "time": "10:30",
+    "weightKg": 70.9,
+    "bmi": 24.3,
+    "bodyFatPct": 22.6
+  },
+  {
+    "date": "2026-11-05",
+    "time": "11:27",
+    "weightKg": 71.2,
+    "bmi": 24.4,
+    "bodyFatPct": 22.8
+  },
+  {
+    "date": "2026-11-06",
+    "time": "10:09",
+    "weightKg": 71.5,
+    "bmi": 24.5,
+    "bodyFatPct": 23
+  }
 ]
