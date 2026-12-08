@@ -42,6 +42,7 @@ export const ImportResult = z.discriminatedUnion("type", [
   z.object({ type: z.literal("activity"), date: Date_, fields: Activity }),
   z.object({ type: z.literal("heart"), date: Date_, fields: Activity }),
   z.object({ type: z.literal("workout"), date: Date_, kind: z.enum(WORKOUT_KINDS), minutes: z.number().int().min(1).max(1440), kcal: z.number().int().min(0).max(10000), detail: WorkoutDetailSchema.optional() }),
+  z.object({ type: z.literal("meal") }),
   z.object({ type: z.literal("unknown") }),
 ]);
 export type ImportResult = z.infer<typeof ImportResult>;
@@ -54,6 +55,7 @@ const PROMPT = (today: string) => `识别这张健康类 App 页面的类型并�
 - activity（步数与运动）：{"type":"activity","date":"YYYY-MM-DD","fields":{"steps","activeKcal","distanceKm","exerciseMin"}}
 - heart（心率 / 血氧 / 压力）：{"type":"heart","date":"YYYY-MM-DD","fields":{"restingHr","avgHr","avgSpo2","avgStress"}}
 - workout（单次运动记录详情页，如跑步/游泳/骑行/力量训练，含时长、距离、配速、心率区间、分段、步频、训练效果等）：{"type":"workout","date":"YYYY-MM-DD","kind":"跑步","minutes":整数分钟,"kcal":活动消耗千卡,"detail":{"name":"室内跑步","time":"HH:mm","seconds":总秒数,"main":{"v":"5.29","u":"公里"},"kcalTotal":总消耗,"steps":步数,"hr":{"avg":平均心率,"max":最大心率},"zones":[热身,燃脂,有氧,无氧,极限五个区间秒数],"pace":{"avg":平均配速秒,"best":最快配速秒,"per":"公里"},"splits":[每公里配速秒],"cadence":{"avg","max"},"stride":{"avg厘米","max厘米"},"swim":{"stroke":"蛙泳","laps":趟数,"strokes":划水次数,"rateAvg","rateMax","swolfAvg","swolfBest"},"laps":[{"s":每趟秒,"swolf"}],"effect":{"aer":{"v":0到5,"t":"改善"},"ana":{"v","t"}},"load":训练负荷,"rec":恢复小时,"vit":元气值,"series":{"hr":[逐点心率],"pace":[逐点配速秒],"cadence":[逐点步频],"speed":[逐点速度公里每小时]}}}
+- meal（饭菜/食物的实拍照片，不是 App 截图；同一餐的多张照片也归这类）：{"type":"meal"}
 - 都不是：{"type":"unknown"}
 规则：
 1. 若截图里有 2 条及以上不同日期的体重记录，优先输出 weight_history 并逐条完整提取；只有单条体重详情时输出 weight_report。
@@ -206,8 +208,8 @@ export async function recognizeHealthImage(userId: number, imagePaths: string | 
   const paths = Array.isArray(imagePaths) ? imagePaths : [imagePaths];
   const today = todayStr();
   const content: unknown[] = [{ type: "text", text: PROMPT(today) }];
-  // 单张图只附图片；长截图先说明各段关系，再按「第 N 段：」+ 图片的顺序附上
-  if (paths.length > 1) content.push({ type: "text", text: `下面 ${paths.length} 张图是同一张长截图从上到下切成的 ${paths.length} 段，相邻两段有约 80 像素重叠，重叠处的同一个数值只算一次。` });
+  // 单张图只附图片；多图先说明可能是长截图分段或同一餐多张照片，再按「第 N 段：」+ 图片的顺序附上
+  if (paths.length > 1) content.push({ type: "text", text: `下面 ${paths.length} 张图可能是同一张长截图从上到下切成的 ${paths.length} 段（相邻两段有约 80 像素重叠，重叠处的同一个数值只算一次），也可能是同一餐的 ${paths.length} 张不同角度照片（这种情况输出 meal）。` });
   for (const [i, p] of paths.entries()) {
     if (paths.length > 1) content.push({ type: "text", text: `第 ${i + 1} 段：` });
     content.push({ type: "image_url", image_url: { url: await imageDataUrl(userId, p) } });

@@ -102,4 +102,30 @@ describe("问答带图提问", () => {
     const up = await (await upload(new Request("http://x", { method: "POST", headers: { cookie: "tb_session=t" }, body: ok }))).json();
     expect(up.paths[0]).toMatch(/^7\//);
   });
+
+  it("餐食照片转记一餐识别，回答附确认入口链接", async () => {
+    const seen: any[] = [];
+    close = (await startFakeToolbox({
+      users: { t: ME },
+      chat: () => ({ content: JSON.stringify({ type: "meal" }) }),
+      stream: (body) => { seen.push(body); return [JSON.stringify({ choices: [{ delta: { content: "已开始识别这一餐，完成后点下方链接确认。" } }] })]; },
+    })).close;
+    const p = await saveImage(7, jpg());
+    const { id } = await (await createSessionApi(req("t", "POST"))).json();
+    const text = await (await ask(req("t", "POST", { text: "帮我识别并记录图片内容", images: [p] }), params(id))).text();
+    expect(text).toContain("餐食照片，已开始识别");
+    expect(text).toContain("去确认这一餐");
+    expect(text).not.toContain("event: draft");
+    // 文字模型收到餐食说明（管线里的多模态消息是数组，按字符串区分）
+    const note = seen.map((b) => b.messages.at(-1).content).find((c: unknown) => typeof c === "string" && c.includes("不要编造食物清单"));
+    expect(note).toBeTruthy();
+    const meals = await rowsOf("meals");
+    expect(meals).toHaveLength(1);
+    expect(meals[0].photo_path).toBe(p);
+    expect(text).toContain(`/meal?id=${meals[0].id}`);
+    // 等后台识别结束，避免落库写进下一个用例重置后的库
+    const { isFinished } = await import("@/lib/server/recognize/bus");
+    for (let i = 0; i < 100 && !isFinished(meals[0].id); i++) await new Promise((r) => setTimeout(r, 50));
+    expect(isFinished(meals[0].id)).toBe(true);
+  });
 });

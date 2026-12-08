@@ -33,9 +33,9 @@ describe("健康数据导入", () => {
     const content = seen[0].messages[0].content as Array<{ type: string; text?: string; image_url?: { url: string } }>;
     const images = content.filter((c) => c.type === "image_url");
     expect(images).toHaveLength(3);
-    // 多段时先说明是同一张长截图，再按「第 N 段：」+ 图片的顺序排列
+    // 多图时先说明可能是长截图分段或同一餐多张照片，再按「第 N 段：」+ 图片的顺序排列
     expect(content[0]).toMatchObject({ type: "text" });
-    expect(content[1]).toMatchObject({ type: "text", text: "下面 3 张图是同一张长截图从上到下切成的 3 段，相邻两段有约 80 像素重叠，重叠处的同一个数值只算一次。" });
+    expect(content[1]).toMatchObject({ type: "text", text: "下面 3 张图可能是同一张长截图从上到下切成的 3 段（相邻两段有约 80 像素重叠，重叠处的同一个数值只算一次），也可能是同一餐的 3 张不同角度照片（这种情况输出 meal）。" });
     expect(content.slice(2)).toEqual([
       { type: "text", text: "第 1 段：" }, { type: "image_url", image_url: { url: expect.any(String) } },
       { type: "text", text: "第 2 段：" }, { type: "image_url", image_url: { url: expect.any(String) } },

@@ -68,7 +68,7 @@ function toItem(r: ImportResult): Item {
     };
   }
   if (r.type === "weight_report") return { type: r.type, date: r.measuredAt.slice(0, 10), time: r.measuredAt.slice(11), fields: toStr(r.fields) };
-  if (r.type === "unknown") throw new Error("NOT_RECOGNIZED");
+  if (r.type === "unknown" || r.type === "meal") throw new Error("NOT_RECOGNIZED");
   if (r.type === "workout") return { type: "workout", date: r.date, kind: r.kind, minutes: String(r.minutes), kcal: String(r.kcal), detail: r.detail ?? null };
   return { type: r.type, date: r.date, time: "", fields: toStr(r.fields) };
 }

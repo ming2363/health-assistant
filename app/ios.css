@@ -177,12 +177,22 @@ button.row:active,a.row:active{background:var(--press)}
 /* 侧栏顶部「记录」按钮（平板/电脑） */
 .sb-cta{display:none}
 /* 记录面板：大图标宫格 */
+/* 记录弹框：拍照主入口 + 弱化的分项记录 */
+.rec-shot{display:flex;align-items:center;gap:14px;width:100%;padding:16px;border-radius:16px;background:var(--brand);color:#fff;text-align:left}
+.rec-shot:active{background:var(--brand-dark)}
+.rec-shot[disabled]{opacity:.7}
+.rec-shot .ri{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:rgba(255,255,255,.18);color:#fff;flex:none}
+.rec-shot .rt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.rec-shot b{font-size:17px;font-weight:600}
+.rec-shot small{font-size:12px;opacity:.85}
+.rec-shot>svg{flex:none;opacity:.8}
+.rec-err{margin-top:8px;font-size:13px;color:var(--red)}
+.rec-sub{margin:16px 0 8px;font-size:12px;color:var(--label2)}
 .rec-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.rec-grid a{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px;border-radius:14px;background:var(--bg2);font-size:13px;color:var(--label);text-align:center}
+.rec-grid a{display:flex;flex-direction:column;align-items:center;gap:7px;padding:12px 6px;border-radius:14px;background:var(--bg2);font-size:12px;color:var(--label);text-align:center}
 .rec-grid a:active{background:var(--press)}
-.rec-grid .ri{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:var(--soft);color:var(--brand)}
+.rec-grid .ri{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--soft);color:var(--brand)}
 .rec-grid .ri svg{width:24px;height:24px}
-.rec-grid a.main .ri{background:var(--brand);color:#fff}
 
 /* ---------- 品牌组件（借鉴声学超材料平台） ---------- */
 /* 大号提问框：<form class="ask-box"><svg/><input/><button class="btn btn-fill">立即提问</button></form> */
