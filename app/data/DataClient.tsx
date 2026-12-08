@@ -10,7 +10,7 @@ import { ProfileImportSheet } from "@/components/ProfileImportSheet";
 import { LineChart } from "@/components/LineChart";
 import { BarChart } from "@/components/BarChart";
 import { formatMinutes } from "@/lib/calc/format";
-import { today as todayStr } from "@/lib/server/time";
+import { addDays, today as todayStr } from "@/lib/server/time";
 import type { ActivityData, BodyData, SleepData } from "@/lib/server/repo/metrics";
 import type { Goal } from "@/lib/server/repo/goal";
 import type { Profile } from "@/lib/server/repo/profile";
@@ -29,11 +29,16 @@ type Metrics = {
 type Range = "week" | "month" | "year";
 
 const RANGE_TITLE: Record<Range, string> = { week: "本周变化", month: "近30天变化", year: "今年变化" };
-const WEEKDAY = ["日", "一", "二", "三", "四", "五", "六"];
 const md = (date: string) => { const [, m, d] = date.split("-"); return `${Number(m)}月${Number(d)}日`; };
-const axisLabel = (date: string, range: Range) => (range === "week" ? WEEKDAY[new Date(`${date}T00:00:00`).getDay()]! : range === "month" ? `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}` : `${Number(date.slice(5, 7))}月`);
 const signed = (v: number) => (v > 0 ? `+${v.toFixed(1)}` : v < 0 ? `−${Math.abs(v).toFixed(1)}` : "0.0");
 const chev = <svg className="chev" viewBox="0 0 7 12" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round"><path d="M1 1l5 5-5 5" /></svg>;
+// 年视图按月聚合：睡眠取月均、步数取月累计
+const byMonth = (rows: Array<{ date: string; y: number }>, mode: "avg" | "sum") => {
+  const m = new Map<string, number[]>();
+  for (const r of rows) { const k = r.date.slice(0, 7); if (!m.has(k)) m.set(k, []); m.get(k)!.push(r.y); }
+  return [...m].map(([k, xs]) => ({ date: `${k}-01`, y: xs.reduce((a, b) => a + b, 0) / (mode === "avg" ? xs.length : 1) }));
+};
+const hours = (v: number) => `${(v / 60).toFixed(1)}时`;
 
 // 身体成分字段：中文名与单位
 const BODY_FIELDS: Array<[keyof BodyData, string, string, (v: number) => string]> = [
@@ -153,6 +158,15 @@ export function DataClient() {
   const activities = (data?.activities ?? []).filter((a) => a.steps != null);
   const lastSleep = sleeps.at(-1);
   const lastAct = activities.at(-1);
+  const rf = data?.range.from ?? todayStr();
+  const rt = data?.range.to ?? todayStr();
+  // 「昨晚」只在睡眠日期是昨天/今天（今晨醒来）时才显示，与今日页口径一致
+  const sleepIsLastNight = lastSleep != null && (lastSleep.date === todayStr() || lastSleep.date === todayStr(addDays(new Date(), -1)));
+  const sleepLabel = lastSleep ? (sleepIsLastNight ? "昨晚" : "最近") : "";
+  // 心率折线：优先静息心率，缺失时用睡眠平均心率
+  const hrPoints = (data?.activities ?? [])
+    .map((a) => ({ date: a.date, y: a.restingHr ?? a.avgHr ?? null }))
+    .filter((p): p is { date: string; y: number } => p.y != null);
   const wLast = weights.at(-1);
   const wDiff = weights.length > 1 ? wLast!.kg - weights[0]!.kg : null;
   const stageTotal = lastSleep ? STAGES.reduce((s, [k]) => s + (Number(lastSleep[k]) || 0), 0) : 0;
@@ -218,29 +232,6 @@ export function DataClient() {
             {(["week", "month", "year"] as const).map((r) => <button key={r} className={range === r ? "on" : ""} onClick={() => setRange(r)}>{r === "week" ? "周" : r === "month" ? "月" : "年"}</button>)}
           </div>
         </div>
-        <div className="group">
-          <div className="row" style={{ gap: 10 }}>
-            <Link href="/me" style={{ display: "flex", alignItems: "center", gap: 12, flex: 1, minWidth: 0 }}>
-              <span className="mono t3" data-i="chat" />
-              <div className="body">
-                <div className="title">个人档案</div>
-                <div className="sub num">{profileInfo?.profile ? `${profileInfo.profile.sex === "male" ? "男" : "女"} · ${profileInfo.profile.heightCm} 厘米${wLast ? ` · ${wLast.kg.toFixed(1)} 公斤` : ""}` : "身高、体重与目标设置"}</div>
-              </div>
-            </Link>
-            <button type="button" className="btn btn-tinted btn-sm" onClick={() => setProfileImportOpen(true)}>导入档案</button>
-          </div>
-          <Link className="row" href="/import">
-            <span className="mono t1" data-i="image" />
-            <div className="body">
-              <div className="title">每日健康数据导入</div>
-              <div className="sub">上传截图自动解析，或手动填写</div>
-            </div>
-            {chev}
-          </Link>
-          <Link className="row" href="/weekly"><span className="mono" data-i="chart" /><div className="body"><div className="title">健康周报</div>{weekly && <div className="sub num">{md(weekly.stats.start)} – {md(weekly.stats.end)}{weekly.stats.weightChange != null ? ` · 体重 ${signed(weekly.stats.weightChange)} 公斤` : ""}</div>}</div>{chev}</Link>
-          <Link className="row" href="/checkup"><span className="mono" data-i="image" /><div className="body"><div className="title">体检报告</div>{checkup && <div className="sub num">最近一份：{checkup.reportDate} · {checkup.abnormalCount} 项异常</div>}</div>{chev}</Link>
-        </div>
-
         <div className="data-grid stack">
           <section id="weight">
             <div className="sec-h"><h2>体重</h2>{data?.goal && <span className="meta">目标 {data.goal.targetWeight.toFixed(1)} 公斤</span>}</div>
@@ -250,20 +241,20 @@ export function DataClient() {
                   <div><div className="k">{md(wLast.date)}（最新）</div><div className="big num">{wLast.kg.toFixed(1)}<small>公斤</small></div></div>
                   {wDiff != null && <div className="right"><span>{RANGE_TITLE[range]}</span><b className="num">{signed(wDiff)} 公斤</b></div>}
                 </div>
-                <div className="svg-wrap"><LineChart points={weights.map((w) => ({ x: axisLabel(w.date, range), y: w.kg }))} target={data?.goal?.targetWeight} color="var(--purple)" /></div>
+                <div className="svg-wrap"><LineChart points={weights.map((w) => ({ date: w.date, y: w.kg }))} from={rf} to={rt} target={data?.goal?.targetWeight} color="var(--purple)" unit="公斤" /></div>
               </div>
             ) : <Empty />}
           </section>
 
           <section id="sleep">
-            <div className="sec-h"><h2>睡眠</h2>{lastSleep?.score != null && <span className="meta">昨晚评分 {lastSleep.score}{lastSleep.efficiencyPct != null ? ` · 效率 ${lastSleep.efficiencyPct}%` : ""}</span>}</div>
+            <div className="sec-h"><h2>睡眠</h2>{lastSleep?.score != null && <span className="meta">{sleepLabel}评分 {lastSleep.score}{lastSleep.efficiencyPct != null ? ` · 效率 ${lastSleep.efficiencyPct}%` : ""}</span>}</div>
             {lastSleep ? (
               <div className="group">
                 <div className="chart-head">
-                  <div><div className="k">{md(lastSleep.date)}（昨晚）</div><div className="big num">{Math.floor(lastSleep.totalMin / 60)}<small>时</small>{String(lastSleep.totalMin % 60).padStart(2, "0")}<small>分</small></div></div>
+                  <div><div className="k">{md(lastSleep.date)}（{sleepLabel}）</div><div className="big num">{Math.floor(lastSleep.totalMin / 60)}<small>时</small>{String(lastSleep.totalMin % 60).padStart(2, "0")}<small>分</small></div></div>
                   {(lastSleep.bedTime || lastSleep.wakeTime) && <div className="right"><span>入睡 — 起床</span><b className="num">{lastSleep.bedTime?.slice(0, 5) ?? "--"} — {lastSleep.wakeTime?.slice(0, 5) ?? "--"}</b></div>}
                 </div>
-                <div className="svg-wrap"><BarChart bars={sleeps.map((s) => ({ x: axisLabel(s.date, range), y: s.totalMin }))} line={480} /></div>
+                <div className="svg-wrap"><BarChart bars={range === "year" ? byMonth(sleeps.map((s) => ({ date: s.date, y: s.totalMin })), "avg") : sleeps.map((s) => ({ date: s.date, y: s.totalMin }))} from={rf} to={rt} line={480} fmt={hours} /></div>
                 {stageTotal > 0 && (
                   <div className="sleep-stage-wrap">
                     <div className="stage-meta num">
@@ -307,7 +298,7 @@ export function DataClient() {
                   <div><div className="k">{md(lastAct.date)}（最新）</div><div className="big num">{lastAct.steps!.toLocaleString()}<small>步</small></div></div>
                   {lastAct.activeKcal != null && <div className="right"><span>活动消耗</span><b className="num">{lastAct.activeKcal} 千卡</b></div>}
                 </div>
-                <div className="svg-wrap"><BarChart bars={activities.map((a) => ({ x: axisLabel(a.date, range), y: a.steps! }))} color="var(--orange)" /></div>
+                <div className="svg-wrap"><BarChart bars={range === "year" ? byMonth(activities.map((a) => ({ date: a.date, y: a.steps! })), "sum") : activities.map((a) => ({ date: a.date, y: a.steps! }))} from={rf} to={rt} color="var(--orange)" fmt={(v) => Math.round(v).toLocaleString()} unit="步" /></div>
               </div>
             ) : <Empty />}
           </section>
@@ -316,6 +307,7 @@ export function DataClient() {
             <div className="sec-h"><h2>心率、血氧与呼吸</h2>{lastSleep?.avgHr != null && <span className="meta">{md(lastSleep.date)}睡眠监测</span>}</div>
             {lastSleep?.avgHr != null || restingAvg != null || data?.body?.data.heartRate != null ? (
               <div className="group">
+                {hrPoints.length > 1 && <div className="svg-wrap"><LineChart points={hrPoints} from={rf} to={rt} color="var(--red)" unit="次/分" /></div>}
                 {lastSleep?.avgHr != null && (
                   <div className="vital-grid num">
                     <div className="vital-cell"><div className="k" style={{ color: "var(--red)" }}>睡眠平均心率</div><div className="v">{lastSleep.avgHr}<small>次/分</small></div></div>
@@ -349,6 +341,29 @@ export function DataClient() {
               </div>
             ) : <Empty />}
           </section>
+        </div>
+
+        <div className="group">
+          <div className="row" style={{ gap: 10 }}>
+            <Link href="/me" style={{ display: "flex", alignItems: "center", gap: 12, flex: 1, minWidth: 0 }}>
+              <span className="mono t3" data-i="chat" />
+              <div className="body">
+                <div className="title">个人档案</div>
+                <div className="sub num">{profileInfo?.profile ? `${profileInfo.profile.sex === "male" ? "男" : "女"} · ${profileInfo.profile.heightCm} 厘米${wLast ? ` · ${wLast.kg.toFixed(1)} 公斤` : ""}` : "身高、体重与目标设置"}</div>
+              </div>
+            </Link>
+            <button type="button" className="btn btn-tinted btn-sm" onClick={() => setProfileImportOpen(true)}>导入档案</button>
+          </div>
+          <Link className="row" href="/import">
+            <span className="mono t1" data-i="image" />
+            <div className="body">
+              <div className="title">每日健康数据导入</div>
+              <div className="sub">上传截图自动解析，或手动填写</div>
+            </div>
+            {chev}
+          </Link>
+          <Link className="row" href="/weekly"><span className="mono" data-i="chart" /><div className="body"><div className="title">健康周报</div>{weekly && <div className="sub num">{md(weekly.stats.start)} – {md(weekly.stats.end)}{weekly.stats.weightChange != null ? ` · 体重 ${signed(weekly.stats.weightChange)} 公斤` : ""}</div>}</div>{chev}</Link>
+          <Link className="row" href="/checkup"><span className="mono" data-i="image" /><div className="body"><div className="title">体检报告</div>{checkup && <div className="sub num">最近一份：{checkup.reportDate} · {checkup.abnormalCount} 项异常</div>}</div>{chev}</Link>
         </div>
       </div>
 

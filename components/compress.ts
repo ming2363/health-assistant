@@ -62,3 +62,14 @@ export async function compressImage(file: File, max = 1280, quality = 0.8): Prom
   canvas.getContext("2d")!.drawImage(bmp, 0, 0, width, height);
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("压缩失败"))), "image/jpeg", quality));
 }
+
+// 问答附图上传：压缩后传 /api/ask/images，返回服务端路径（首页提问框与问答页共用）
+export async function uploadAskImages(files: File[], room: number): Promise<string[]> {
+  const list = files.filter((f) => f.type.startsWith("image/")).slice(0, room);
+  if (!list.length) return [];
+  const fd = new FormData();
+  for (const f of list) fd.append("image", await compressImage(f), "ask.jpg");
+  const res = await fetch("/health/api/ask/images", { method: "POST", body: fd, credentials: "same-origin" });
+  if (!res.ok) throw new Error("上传失败");
+  return ((await res.json()) as { paths: string[] }).paths;
+}

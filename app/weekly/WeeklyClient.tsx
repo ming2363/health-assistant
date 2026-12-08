@@ -12,7 +12,6 @@ import "./weekly.css";
 type Note = { title: string; detail: string };
 type Weekly = { stats: WeekStats; prevStats: WeekStats | null; notes: Note[] | null; notesError: "QUOTA" | "FAILED" | null; generatedOn: string; isCurrentWeek: boolean; days: string[] };
 
-const WEEKDAY = ["一", "二", "三", "四", "五", "六", "日"];
 const md = (date: string) => `${Number(date.slice(5, 7))}月${Number(date.slice(8, 10))}日`;
 const num = (v: number) => Math.round(v).toLocaleString();
 const signed = (v: number) => (v > 0 ? `+${v}` : `${v}`);
@@ -62,7 +61,7 @@ export function WeeklyClient() {
               <div className="stack">
                 <section>
                   <div className="sec-h"><h2>每日摄入</h2>{s.budgetKcal != null && <span className="meta">虚线为预算 {num(s.budgetKcal)} 千卡</span>}</div>
-                  <div className="group chart"><BarChart bars={data.days.map((d, i) => ({ x: WEEKDAY[i]!, y: s.daily.find((x) => x.date === d)?.kcal ?? 0 }))} line={s.budgetKcal ?? undefined} /><div className="days">{WEEKDAY.map((w) => <span key={w}>{w}</span>)}</div></div>
+                  <div className="group chart"><BarChart bars={data.days.map((d) => ({ date: d, y: s.daily.find((x) => x.date === d)?.kcal ?? 0 }))} from={data.days[0]!} to={data.days[6]!} line={s.budgetKcal ?? undefined} weekday fmt={(v) => Math.round(v).toLocaleString()} unit="千卡" /></div>
                 </section>
               </div>
               <div className="stack">

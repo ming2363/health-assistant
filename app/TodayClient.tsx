@@ -16,6 +16,9 @@ import { Sheet } from "@/components/Sheet";
 import { DateInput } from "@/components/DateInput";
 import { Ring } from "@/components/Ring";
 import { Icon } from "@/components/Icons";
+import { usePhotoPicker } from "@/components/PhotoPicker";
+import { uploadAskImages } from "@/components/compress";
+import { MAX_ASK_IMAGES } from "@/lib/ask-limits";
 import type { Recipe, RecipesRes } from "./food/FoodClient";
 
 type Props = { nickname: string; initial: Today; profile: Profile };
@@ -30,6 +33,7 @@ const md = (d: Date) => `${d.getMonth() + 1}月${d.getDate()}日`;
 const isQuota = (code: string | null) => code === "GLOBAL_BUDGET_EXCEEDED";
 const chev = <svg className="chev" viewBox="0 0 7 12" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round"><path d="M1 1l5 5-5 5" /></svg>;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const fileUrl = (p: string) => `/health/api/files/${p.split("/").map(encodeURIComponent).join("/")}`;
 const parse = (s: string) => {
   if (!ISO_DATE.test(s)) return null;
   const [y, m, d] = s.split("-").map(Number) as [number, number, number];
@@ -61,6 +65,16 @@ export function TodayClient({ nickname, initial, profile }: Props) {
   const [recipe, setRecipe] = useState<RecipesRes | null>(null);
   const [recipeDone, setRecipeDone] = useState(false);
   const [recipeQuota, setRecipeQuota] = useState(false);
+  const [homeImgs, setHomeImgs] = useState<string[]>([]);
+  const [upBusy, setUpBusy] = useState(false);
+  const [upErr, setUpErr] = useState("");
+  async function addHomeImgs(files: FileList) {
+    if (upBusy) return;
+    setUpBusy(true); setUpErr("");
+    try { const paths = await uploadAskImages(Array.from(files), MAX_ASK_IMAGES - homeImgs.length); setHomeImgs((xs) => [...xs, ...paths].slice(0, MAX_ASK_IMAGES)); }
+    catch { setUpErr("图片上传失败，请重试"); } finally { setUpBusy(false); }
+  }
+  const { openPicker, pickerEl } = usePhotoPicker((f) => void addHomeImgs(f), true);
   useEffect(() => { setWater(t.water); }, [t.water]);
   useEffect(() => {
     let alive = true;
@@ -107,18 +121,35 @@ export function TodayClient({ nickname, initial, profile }: Props) {
   function goAsk(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const q = String(new FormData(e.currentTarget).get("q") ?? "").trim();
-    router.push(q ? `/ask?q=${encodeURIComponent(q)}` : "/ask");
+    const params = new URLSearchParams();
+    if (q) params.set("q", q);
+    if (homeImgs.length) params.set("imgs", homeImgs.join(","));
+    router.push(`/ask${params.toString() ? `?${params.toString()}` : ""}`);
   }
 
   return (
     <Shell active="today" title="今日" eyebrow={dateLabel} withRail navRight={<Link className="me-btn mobile-only" href="/me" aria-label="我的">{nickname.charAt(0)}</Link>} actions={<Link className="btn btn-gray btn-sm" href="/import">导入健康数据</Link>}>
       <div className="wrap ask-hero">
+        {(homeImgs.length > 0 || upBusy || upErr) && (
+          <div className="ask-imgs">
+            {homeImgs.map((p) => (
+              <span className="ask-img" key={p}>
+                <img src={fileUrl(p)} alt="待提问图片" />
+                <button type="button" aria-label="移除图片" onClick={() => setHomeImgs((xs) => xs.filter((x) => x !== p))}>×</button>
+              </span>
+            ))}
+            {upBusy && <span className="ask-img up">上传中…</span>}
+            {upErr && <span className="ask-img-err">{upErr}</span>}
+          </div>
+        )}
         <form className="ask-box" onSubmit={goAsk}>
           <Icon name="search" />
           <input name="q" placeholder="问问健康助手" autoComplete="off" />
-          <button className="btn btn-fill" type="submit">立即提问</button>
+          <button type="button" className="icon-btn ask-attach" aria-label="添加图片" disabled={upBusy || homeImgs.length >= MAX_ASK_IMAGES} onClick={openPicker}><Icon name="camera" size={20} /></button>
+          <button className="btn btn-fill" type="submit" disabled={upBusy}>立即提问</button>
         </form>
         <div className="hot-q"><span>常问</span>{HOT.map((q) => <Link key={q} href={`/ask?q=${encodeURIComponent(q)}`}>{q}</Link>)}</div>
+        {pickerEl}
       </div>
 
       <div className="wrap content">

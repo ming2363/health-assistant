@@ -1,20 +1,42 @@
-// 体重等折线图：自动 Y 轴范围，可画目标虚线；点按显示数值由父组件用 title 提示
-export function LineChart({ points, target, height = 180, color = "var(--purple)" }: { points: Array<{ x: string; y: number }>; target?: number; height?: number; color?: string }) {
-  const W = 600, H = height, P = 28;
+// 按日期定位的时间轴折线图：Y 轴刻度 + X 轴日期刻度，点少时直接标数值
+const DAY = 86400000;
+const t = (date: string) => +new Date(`${date}T00:00:00`);
+const md = (date: string) => `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}`;
+
+// X 轴刻度：≤7 天逐日、≤31 天取 6 个、更长逐月
+export function dateTicks(from: string, to: string): Array<{ date: string; label: string }> {
+  const t0 = t(from), t1 = t(to), days = Math.round((t1 - t0) / DAY) + 1;
+  const out: Array<{ date: string; label: string }> = [];
+  const iso = (ms: number) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  if (days <= 7) { for (let i = 0; i < days; i++) { const s = iso(t0 + i * DAY); out.push({ date: s, label: md(s) }); } }
+  else if (days <= 31) { for (let i = 0; i < 6; i++) { const s = iso(t0 + Math.round((i * (days - 1)) / 5) * DAY); out.push({ date: s, label: md(s) }); } }
+  else { const d = new Date(t0); d.setDate(1); if (+d < t0) d.setMonth(d.getMonth() + 1); while (+d <= t1) { out.push({ date: iso(+d), label: `${d.getMonth() + 1}月` }); d.setMonth(d.getMonth() + 1); } }
+  return out;
+}
+
+export function LineChart({ points, from, to, target, height = 190, color = "var(--purple)", unit = "" }: { points: Array<{ date: string; y: number }>; from: string; to: string; target?: number; height?: number; color?: string; unit?: string }) {
+  const W = 600, H = height, PL = 40, PR = 14, PT = 18, PB = 26;
   if (!points.length) return <div className="muted" style={{ padding: 24, textAlign: "center" }}>还没有数据</div>;
+  const t0 = t(from), span = Math.max(t(to) - t0, DAY);
   const ys = points.map((p) => p.y).concat(target != null ? [target] : []);
   const min = Math.floor(Math.min(...ys) - 1), max = Math.ceil(Math.max(...ys) + 1);
-  const sx = (i: number) => P + (points.length === 1 ? (W - 2 * P) / 2 : (i * (W - 2 * P)) / (points.length - 1));
-  const sy = (y: number) => H - P - ((y - min) / (max - min || 1)) * (H - 2 * P);
-  const d = points.map((p, i) => `${i ? "L" : "M"}${sx(i)},${sy(p.y)}`).join("");
+  const sx = (date: string) => PL + ((t(date) - t0) / span) * (W - PL - PR);
+  const sy = (y: number) => H - PB - ((y - min) / (max - min || 1)) * (H - PT - PB);
+  const d = points.map((p, i) => `${i ? "L" : "M"}${sx(p.date)},${sy(p.y)}`).join("");
+  const grid = [min, (min + max) / 2, max];
+  const fmt = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
+  // 点太密时不标数值，避免月/年视图里挤成一团
+  const gap = points.length > 1 ? (sx(points.at(-1)!.date) - sx(points[0]!.date)) / (points.length - 1) : Infinity;
+  const showValues = points.length <= 8 && gap >= 30;
   return (
     <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: "auto" }} role="img">
-      {target != null && <><line x1={P} x2={W - P} y1={sy(target)} y2={sy(target)} stroke="var(--green)" strokeDasharray="4 4" /><text x={W - P} y={sy(target) - 4} textAnchor="end" fontSize="11" fill="var(--green)">目标 {target}</text></>}
-      <path d={`${d}L${sx(points.length - 1)},${H - P}L${sx(0)},${H - P}Z`} fill={color} opacity={0.08} />
+      {grid.map((g) => <g key={g}><line x1={PL} x2={W - PR} y1={sy(g)} y2={sy(g)} stroke="var(--sep)" strokeWidth={0.6} /><text x={PL - 6} y={sy(g) + 3.5} textAnchor="end" fontSize="10" fill="var(--label2)">{fmt(Math.round(g * 10) / 10)}</text></g>)}
+      {dateTicks(from, to).map((k) => <text key={k.date} x={sx(k.date)} y={H - 8} textAnchor="middle" fontSize="10" fill="var(--label2)">{k.label}</text>)}
+      {target != null && <><line x1={PL} x2={W - PR} y1={sy(target)} y2={sy(target)} stroke="var(--green)" strokeDasharray="4 4" /><text x={W - PR} y={sy(target) - 4} textAnchor="end" fontSize="11" fill="var(--green)">目标 {target}</text></>}
+      <path d={`${d}L${sx(points.at(-1)!.date)},${H - PB}L${sx(points[0]!.date)},${H - PB}Z`} fill={color} opacity={0.08} />
       <path d={d} fill="none" stroke={color} strokeWidth={2.4} strokeLinejoin="round" strokeLinecap="round" />
-      {points.map((p, i) => <circle key={i} cx={sx(i)} cy={sy(p.y)} r={i === points.length - 1 ? 5 : 3} fill={color}><title>{`${p.x} ${p.y}`}</title></circle>)}
-      <text x={P} y={H - 8} fontSize="11" fill="var(--label2)">{points[0]!.x.slice(5)}</text>
-      <text x={W - P} y={H - 8} fontSize="11" fill="var(--label2)" textAnchor="end">{points.at(-1)!.x.slice(5)}</text>
+      {points.map((p, i) => <circle key={i} cx={sx(p.date)} cy={sy(p.y)} r={i === points.length - 1 ? 5 : 3} fill={color}><title>{`${md(p.date)} ${fmt(p.y)}${unit}`}</title></circle>)}
+      {showValues && points.map((p, i) => <text key={i} x={sx(p.date)} y={sy(p.y) - 8} textAnchor="middle" fontSize="10" fontWeight={600} fill="var(--label)">{fmt(p.y)}</text>)}
     </svg>
   );
 }

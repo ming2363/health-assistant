@@ -13,7 +13,7 @@ import { ModelPicker } from "@/components/ModelPicker";
 import { ThinkingPicker, type ThinkingLevel } from "@/components/ThinkingPicker";
 import { DraftCard, type Draft } from "./DraftCard";
 import { usePhotoPicker } from "@/components/PhotoPicker";
-import { compressImage } from "@/components/compress";
+import { uploadAskImages } from "@/components/compress";
 import "./ask.css";
 
 type Ref = { label: string; href: string };
@@ -28,7 +28,7 @@ const arrow = <svg viewBox="0 0 7 12" fill="none" stroke="currentColor" strokeWi
 const del = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round"><path d="M18 6L6 18M6 6l12 12" /></svg>;
 
 // 标记与样式移植自 prototype/v2/health/ask.html
-export function AskClient({ initialQ }: { initialQ: string }) {
+export function AskClient({ initialQ, initialImgs = [] }: { initialQ: string; initialImgs?: string[] }) {
   const [sessions, setSessions] = useState<Session[]>([]);
   const [current, setCurrent] = useState<number | null>(null);
   const [messages, setMessages] = useState<Msg[]>([]);
@@ -37,26 +37,27 @@ export function AskClient({ initialQ }: { initialQ: string }) {
   const [listOpen, setListOpen] = useState(false);
   const [model, setModel] = useState<string | null>(null);
   const [thinking, setThinking] = useState<ThinkingLevel>("off");
-  const [imgs, setImgs] = useState<string[]>([]);
+  const [imgs, setImgs] = useState<string[]>(initialImgs);
   const [upBusy, setUpBusy] = useState(false);
   const [upErr, setUpErr] = useState("");
   const tmpSeq = useRef(0);
   // 开发模式严格模式下挂载副作用会执行两次，用它保证初始提问只发一次
   const initialAsked = useRef(false);
+  // 跟随滚动：用户停在底部时新回复自动下滚；往上翻看历史时不打断
+  const stick = useRef(true);
+  useEffect(() => {
+    const onScroll = () => { stick.current = document.documentElement.scrollHeight - window.scrollY - window.innerHeight < 120; };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  useEffect(() => { if (stick.current) window.scrollTo({ top: document.documentElement.scrollHeight }); }, [messages]);
 
   async function addImgs(files: FileList) {
     if (upBusy) return;
-    const room = MAX_ASK_IMAGES - imgs.length;
-    const list = Array.from(files).filter((f) => f.type.startsWith("image/")).slice(0, room);
-    if (!list.length) return;
     setUpBusy(true); setUpErr("");
     try {
-      const fd = new FormData();
-      for (const f of list) fd.append("image", await compressImage(f), "ask.jpg");
-      const res = await fetch("/health/api/ask/images", { method: "POST", body: fd, credentials: "same-origin" });
-      if (!res.ok) throw new Error();
-      const d = (await res.json()) as { paths: string[] };
-      setImgs((xs) => [...xs, ...d.paths].slice(0, MAX_ASK_IMAGES));
+      const paths = await uploadAskImages(Array.from(files), MAX_ASK_IMAGES - imgs.length);
+      setImgs((xs) => [...xs, ...paths].slice(0, MAX_ASK_IMAGES));
     } catch { setUpErr("图片上传失败，请重试"); } finally { setUpBusy(false); }
   }
   const { openPicker, pickerEl } = usePhotoPicker((files) => void addImgs(files), true);
@@ -82,6 +83,7 @@ export function AskClient({ initialQ }: { initialQ: string }) {
   async function pick(id: number) {
     setListOpen(false);
     setCurrent(id);
+    stick.current = true;
     setMessages((await api<{ messages: Msg[] }>(`/api/ask/sessions/${id}`)).messages);
   }
   async function removeSession(id: number) {
@@ -96,6 +98,7 @@ export function AskClient({ initialQ }: { initialQ: string }) {
     const sendImgs = retrySid ? [] : imgs;
     const q = raw.trim() || (sendImgs.length ? "帮我识别图片里的健康数据" : "");
     if (!q || busy) return;
+    stick.current = true;
     setBusy(true); setInput(""); setImgs([]); setUpErr("");
     if (typeof location !== "undefined" && location.search) history.replaceState(null, "", location.pathname);
     // 重试：沿用它所在的那条会话，不新建

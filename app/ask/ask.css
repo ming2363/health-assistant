@@ -50,15 +50,6 @@
 .msg-imgs{width:100%;display:flex;justify-content:flex-end;gap:6px;margin-bottom:6px}
 .msg-imgs img{width:88px;height:88px;object-fit:cover;border-radius:12px;border:1px solid var(--sep)}
 
-/* 提问框附图 */
-.ask-imgs{display:flex;align-items:center;gap:8px;padding:0 4px 8px;flex-wrap:wrap}
-.ask-img{position:relative;width:56px;height:56px;border-radius:10px;overflow:visible}
-.ask-img img{width:56px;height:56px;object-fit:cover;border-radius:10px;border:1px solid var(--sep);display:block}
-.ask-img button{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:10px;background:var(--label2);color:#fff;font-size:13px;line-height:1;display:grid;place-items:center}
-.ask-img.up{display:grid;place-items:center;background:var(--fill);font-size:11px;color:var(--label2);border-radius:10px}
-.ask-img-err{font-size:12px;color:var(--red)}
-.ask-attach{flex:none;color:var(--label2)}
-.ask-attach[disabled]{opacity:.4}
 
 .msg-ai{background:var(--bg2);border-radius:var(--r-lg);overflow:hidden}
 .tool-step{display:flex;align-items:center;gap:8px;padding:12px 16px 0;font-size:13px;color:var(--label2)}
@@ -149,9 +140,9 @@
 /* 手机：对话进行中，提问框固定在底部（标签栏上方） */
 @media (max-width:767px){
   .voice-trigger span{display:none}
-  body.chatting .ask-bar-wrap{position:fixed;left:0;right:0;bottom:calc(55px + env(safe-area-inset-bottom));z-index:25;padding:8px 12px;background:rgba(247,247,248,.94);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:.5px solid var(--sep)}
+  body.chatting .ask-bar-wrap{position:fixed;left:0;right:0;bottom:calc(55px + env(safe-area-inset-bottom));z-index:25;padding:8px 12px 34px;background:rgba(247,247,248,.94);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:.5px solid var(--sep)}
   body.chatting .ask-bar-wrap .ask-box{box-shadow:none}
-  body.chatting .main{padding-bottom:150px}
+  body.chatting .main{padding-bottom:182px}
 }
 .sess-del{position:absolute;right:10px;bottom:12px;width:28px;height:28px;border-radius:14px;display:none;place-items:center;color:var(--label2)}
 .sess-del svg{width:15px;height:15px}
