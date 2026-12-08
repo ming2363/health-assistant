@@ -98,4 +98,29 @@ describe("健康数据导入", () => {
     close = (await startFakeToolbox({ chat: () => ({ content: JSON.stringify({ type: "sleep", date: "2026-11-28", fields: { score: 81 } }) }) })).close;
     await expect(recognizeHealthImage(7, await saveImage(7, jpg()))).rejects.toMatchObject({ code: "NOT_RECOGNIZED" });
   });
+
+  it("模型回显提示词等坏输出时换下一个视觉模型重试", async () => {
+    const seen: any[] = [];
+    let n = 0;
+    close = (await startFakeToolbox({
+      models: { vision: [{ model: "m1", label: "M1", isDefault: true }, { model: "m2", label: "M2", isDefault: false }] },
+      chat: (body) => { seen.push(body); return { content: ++n === 1
+        ? JSON.stringify([{ from: "system", text: "识别这张健康类 App 页面…" }, { from: "human", text: "<image>" }])
+        : JSON.stringify({ type: "sleep", date: "2026-11-28", fields: { totalMin: 538 } }) }; },
+    })).close;
+    const r = await recognizeHealthImage(7, await saveImage(7, jpg()));
+    expect(r.type).toBe("sleep");
+    expect(seen).toHaveLength(2);
+    expect(seen[1].model).toBe("m1");
+  });
+
+  it("模型明确判 unknown 时不换模型重试", async () => {
+    let n = 0;
+    close = (await startFakeToolbox({
+      models: { vision: [{ model: "m1", label: "M1", isDefault: true }, { model: "m2", label: "M2", isDefault: false }] },
+      chat: () => { n++; return { content: JSON.stringify({ type: "unknown" }) }; },
+    })).close;
+    await expect(recognizeHealthImage(7, await saveImage(7, jpg()))).rejects.toMatchObject({ code: "NOT_RECOGNIZED" });
+    expect(n).toBe(1);
+  });
 });

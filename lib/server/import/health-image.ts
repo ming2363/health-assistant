@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { aiChat } from "../toolbox";
+import { aiChat, aiModels } from "../toolbox";
 import { HttpError } from "../errors";
 import { imageDataUrl } from "../storage";
 import { today as todayStr } from "../time";
@@ -214,18 +214,24 @@ export async function recognizeHealthImage(userId: number, imagePaths: string | 
     if (paths.length > 1) content.push({ type: "text", text: `第 ${i + 1} 段：` });
     content.push({ type: "image_url", image_url: { url: await imageDataUrl(userId, p) } });
   }
-  const out = await aiChat(userId, {
-    purpose: "vision", responseFormat: "json", maxTokens: 2500,
-    messages: [{ role: "user", content }],
-  });
-  let r: ImportResult;
-  try {
-    r = ImportResult.parse(normalizeRawImport(parseJsonLoose(out.content), today));
-  } catch {
-    throw new HttpError(422, "NOT_RECOGNIZED");
+  // 个别模型会把提示词原样回显成数组而不作答（HTTP 仍 200）；解析失败就换下一个视觉模型重试
+  const queue: Array<string | undefined> = [undefined, ...(await aiModels("vision", userId)).map((m) => m.model)];
+  const tried = new Set<string>();
+  for (const model of queue) {
+    if (model && tried.has(model)) continue;
+    const out = await aiChat(userId, {
+      purpose: "vision", model, responseFormat: "json", maxTokens: 2500,
+      messages: [{ role: "user", content }],
+    });
+    tried.add(out.model || model || "");
+    let r: ImportResult;
+    try {
+      r = ImportResult.parse(normalizeRawImport(parseJsonLoose(out.content), today));
+    } catch { continue; }
+    if (r.type === "unknown") break;
+    return r;
   }
-  if (r.type === "unknown") throw new HttpError(422, "NOT_RECOGNIZED");
-  return r;
+  throw new HttpError(422, "NOT_RECOGNIZED");
 }
 
 // 识别结果转问答草稿操作：与 saveImport 的落库范围一致（体重报告同时写体重历史和身体成分）
