@@ -1,0 +1,8 @@
+[
+  {"date":"2026-12-01","time":"13:23","weightKg":75.5,"bmi":26.1,"bodyFatPct":24.1},
+  {"date":"2026-12-02","time":"10:29","weightKg":76.1,"bmi":26.3,"bodyFatPct":24.3},
+  {"date":"2026-12-03","time":"11:31","weightKg":75.9,"bmi":26.3,"bodyFatPct":24.2},
+  {"date":"2026-12-04","time":"10:30","weightKg":75.8,"bmi":26.2,"bodyFatPct":24.1},
+  {"date":"2026-12-05","time":"11:27","weightKg":75.6,"bmi":26.2,"bodyFatPct":24.1},
+  {"date":"2026-12-06","time":"10:09","weightKg":75.4,"bmi":26.1,"bodyFatPct":23.8}
+]

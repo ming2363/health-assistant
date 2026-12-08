@@ -231,7 +231,11 @@ export async function recognizeHealthImage(userId: number, imagePaths: string | 
       console.error(`[vision] ${out.model || model} 输出不是 JSON：`, out.content.slice(0, 300));
       continue;
     }
-    const arr = Array.isArray(raw) ? raw : [raw];
+    let arr = Array.isArray(raw) ? raw : [raw];
+    // 模型有时直接输出不带 type 的体重记录数组，归一成 weight_history
+    if (Array.isArray(raw) && raw.length && raw.every((x) => x && typeof x === "object" && !("type" in x) && "weightKg" in x)) {
+      arr = [{ type: "weight_history", records: raw }];
+    }
     const ok: ImportResult[] = [];
     for (const x of arr) {
       const p = ImportResult.safeParse(normalizeRawImport(x, today));

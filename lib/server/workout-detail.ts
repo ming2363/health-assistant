@@ -28,8 +28,9 @@ export const WorkoutDetailSchema = z.object({
   }).optional(),
   laps: z.array(z.object({ s: n(1, 7200), swolf: opt(0, 500) })).max(200).optional(),
   effect: z.object({
-    aer: z.object({ v: n(0, 5), t: z.string().max(10) }).optional(),
-    ana: z.object({ v: n(0, 5), t: z.string().max(10) }).optional(),
+    // 模型常只给数值不给文字评级，t 可选
+    aer: z.object({ v: n(0, 5), t: z.string().max(10).optional() }).optional(),
+    ana: z.object({ v: n(0, 5), t: z.string().max(10).optional() }).optional(),
   }).optional(),
   load: opt(0, 1000), rec: opt(0, 200), vit: opt(0, 100),
   series: z.object({ hr: series(250), pace: series(3600), cadence: series(400), speed: series(100) }).optional(),

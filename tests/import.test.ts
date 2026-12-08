@@ -138,6 +138,26 @@ describe("健康数据导入", () => {
     expect(body.results[0]).toMatchObject({ type: "workout", kind: "跑步" });
   });
 
+  it("真实模型输出：运动列表数组逐条保留（含游泳百米配速、四段心率区间）", async () => {
+    const raw = fs.readFileSync(new URL("./fixtures/workout-list.json", import.meta.url), "utf8");
+    close = (await startFakeToolbox({ chat: () => ({ content: raw }) })).close;
+    const r = await recognizeHealthImage(7, await saveImage(7, jpg()));
+    expect(r).toHaveLength(5);
+    expect(r.map((x) => (x as { kind: string }).kind)).toEqual(["力量训练", "跑步", "游泳", "力量训练", "跑步"]);
+    const swim = r[2] as { detail?: { pace?: { per: string }; swim?: { stroke: string } } };
+    expect(swim.detail?.pace?.per).toBe("100米");
+    expect(swim.detail?.swim?.stroke).toBe("蛙泳");
+  });
+
+  it("真实模型输出：不带 type 的体重记录数组归一为 weight_history", async () => {
+    const raw = fs.readFileSync(new URL("./fixtures/weight-records.json", import.meta.url), "utf8");
+    close = (await startFakeToolbox({ chat: () => ({ content: raw }) })).close;
+    const r = await recognizeHealthImage(7, await saveImage(7, jpg()));
+    expect(r).toHaveLength(1);
+    expect(r[0]!.type).toBe("weight_history");
+    expect((r[0] as { records: unknown[] }).records).toHaveLength(6);
+  });
+
   it("模型明确判 unknown 时不换模型重试", async () => {
     let n = 0;
     close = (await startFakeToolbox({
