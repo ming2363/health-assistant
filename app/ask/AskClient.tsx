@@ -127,16 +127,19 @@ export function AskClient({ initialQ, initialImgs = [] }: { initialQ: string; in
   function setDraftDone(id: number, status: Draft["status"]) {
     setMessages((xs) => xs.map((m) => m.drafts?.some((d) => d.id === id) ? { ...m, drafts: m.drafts.map((d) => (d.id === id ? { ...d, status } : d)) } : m));
   }
-  async function ask(raw: string, fresh = false, retrySid?: number) {
-    const sendImgs = retrySid ? [] : imgs;
-    const sendFiles = retrySid ? [] : docFiles;
+  async function ask(raw: string, fresh = false, retryMsg?: Msg) {
+    // 重试：沿用它前面那条用户消息的图片/文件，而不是输入框里待发的附件
+    const rIdx = retryMsg ? messages.indexOf(retryMsg) : -1;
+    const retryUser = rIdx > 0 ? messages.slice(0, rIdx).reverse().find((x) => x.role === "user") : undefined;
+    const sendImgs = retryMsg ? retryUser?.images ?? [] : imgs;
+    const sendFiles = retryMsg ? retryUser?.files ?? [] : docFiles;
     const q = raw.trim() || (sendImgs.length ? "帮我识别图片里的健康数据" : sendFiles.length ? "帮我分析文件里的健康数据" : "");
     if (!q || busy) return;
     stick.current = true;
     setBusy(true); setInput(""); setImgs([]); setDocFiles([]); setUpErr("");
     if (typeof location !== "undefined" && location.search) history.replaceState(null, "", location.pathname);
     // 重试：沿用它所在的那条会话，不新建
-    let sid = retrySid ?? (fresh ? null : current);
+    let sid = retryMsg ? current : fresh ? null : current;
     const tmp = ++tmpSeq.current;
     // 只更新本次提问创建的那条 AI 消息，避免并发加载会话时打到别的消息上
     const patchAi = (p: (m: Msg) => Partial<Msg>) => setMessages((xs) => xs.map((m) => (m.tmp === tmp ? { ...m, ...p(m) } : m)));
@@ -146,11 +149,12 @@ export function AskClient({ initialQ, initialImgs = [] }: { initialQ: string; in
         setCurrent(sid);
         if (fresh) setMessages([]);
       }
-      const next: Msg[] = fresh || (!current && !retrySid) ? [] : messages;
-      setMessages([...next, { role: "user", content: q, steps: [], refs: [], images: sendImgs, files: sendFiles }]);
+      // 重试：替换那条失败的 AI 消息，不重复追加用户气泡
+      const next: Msg[] = retryMsg ? messages.filter((x) => x !== retryMsg) : fresh || !current ? [] : messages;
+      setMessages(retryMsg ? next : [...next, { role: "user", content: q, steps: [], refs: [], images: sendImgs, files: sendFiles }]);
       const ai: Msg = { tmp, role: "assistant", content: "", steps: [], refs: [], question: q };
       setMessages((xs) => [...xs, ai]);
-      const res = await fetch(`/health/api/ask/sessions/${sid}/messages`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: q, ...(model ? { model } : {}), thinking, ...(sendImgs.length ? { images: sendImgs } : {}), ...(sendFiles.length ? { files: sendFiles } : {}) }), credentials: "same-origin" });
+      const res = await fetch(`/health/api/ask/sessions/${sid}/messages`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: q, ...(model ? { model } : {}), thinking, ...(sendImgs.length ? { images: sendImgs } : {}), ...(sendFiles.length ? { files: sendFiles } : {}), ...(retryMsg ? { retry: true } : {}) }), credentials: "same-origin" });
       if (!res.ok) throw new Error();
       for await (const e of readEvents(res)) {
         if (e.event === "step") patchAi((m) => ({ steps: [...m.steps, e.data.label] }));
@@ -171,7 +175,7 @@ export function AskClient({ initialQ, initialImgs = [] }: { initialQ: string; in
   }
   function submit(e: FormEvent<HTMLFormElement>) { e.preventDefault(); void ask(input); }
   // 重试：用同一个问题再问一次，不新建会话
-  function retry(m: Msg) { void ask(m.question ?? messages[0]?.content ?? "", false, current ?? undefined); }
+  function retry(m: Msg) { void ask(m.question ?? "", false, current ? m : undefined); }
 
   const chatting = messages.length > 0;
   const SessionList = (

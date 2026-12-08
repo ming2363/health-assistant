@@ -193,6 +193,11 @@ button.row:active,a.row:active{background:var(--press)}
 .rec-grid a:active{background:var(--press)}
 .rec-grid .ri{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--soft);color:var(--brand)}
 .rec-grid .ri svg{width:24px;height:24px}
+/* 选图面板：拍照 / 从图库选择 */
+.pick-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:4px 0 10px}
+.pick-grid button{display:flex;flex-direction:column;align-items:center;gap:10px;padding:22px 8px;border-radius:16px;background:var(--bg2);font-size:15px;font-weight:600;color:var(--label)}
+.pick-grid button:active{background:var(--press)}
+.pick-grid .ri{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:var(--soft);color:var(--brand)}
 
 /* ---------- 品牌组件（借鉴声学超材料平台） ---------- */
 /* 大号提问框：<form class="ask-box"><svg/><input/><button class="btn btn-fill">立即提问</button></form> */

@@ -64,7 +64,8 @@ const PROMPT = (today: string) => `识别这张健康类 App 页面的类型并�
 4. 缺年份时（如 11月28日、11/28），若月日晚于今天（${today.slice(5)}）则按去年（${Number(today.slice(0, 4)) - 1}），否则按今年（${today.slice(0, 4)}）；单次报告图中未标具体时间时 measuredAt 填 "${today} 00:00"。
 5. workout 的 kind 只能是 快走/跑步/骑行/力量训练/游泳/跳绳/瑜伽/徒步/球类/其他 之一（「室内跑步」归跑步、「泳池游泳」归游泳、「哑铃」归力量训练）；minutes 按总时长四舍五入到分钟，kcal 取活动消耗（非总消耗）。
 6. workout 的 detail 只填图中出现的指标；配速统一换算成整数秒（秒/公里 或 秒/100米）；zones 固定按热身/燃脂/有氧/无氧/极限顺序填秒数。
-7. 若运动页含心率/配速/步频/速度曲线图，沿时间轴均匀采样约 30 个点填入 detail.series 对应数组（读不到的曲线省略）；没有曲线图就不要输出 series。`;
+7. 若运动页含心率/配速/步频/速度曲线图，沿时间轴均匀采样约 30 个点填入 detail.series 对应数组（读不到的曲线省略）；没有曲线图就不要输出 series。
+8. 若页面是多条记录的列表或多日汇总（如运动记录列表、多日睡眠柱状图、多日步数列表），输出 JSON 数组，每个元素按对应类型的格式各带自己的 date；只有单条记录时仍输出单个对象。`;
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
@@ -199,12 +200,13 @@ export function normalizeRawImport(raw: unknown, today = todayStr()): unknown {
 function parseJsonLoose(text: string): unknown {
   const cleaned = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
   try { return JSON.parse(cleaned); } catch { /* 尝试截取 JSON 对象 */ }
-  const m = /\{[\s\S]*\}/.exec(cleaned);
+  const m = (cleaned.startsWith("[") ? /\[[\s\S]*\]/ : /\{[\s\S]*\}/).exec(cleaned);
   if (m) return JSON.parse(m[0]);
   throw new Error("INVALID_JSON");
 }
 
-export async function recognizeHealthImage(userId: number, imagePaths: string | string[]) {
+// 一张图可能含多条记录（运动列表、多日睡眠），返回识别出的全部结果
+export async function recognizeHealthImage(userId: number, imagePaths: string | string[]): Promise<ImportResult[]> {
   const paths = Array.isArray(imagePaths) ? imagePaths : [imagePaths];
   const today = todayStr();
   const content: unknown[] = [{ type: "text", text: PROMPT(today) }];
@@ -220,16 +222,25 @@ export async function recognizeHealthImage(userId: number, imagePaths: string | 
   for (const model of queue) {
     if (model && tried.has(model)) continue;
     const out = await aiChat(userId, {
-      purpose: "vision", model, responseFormat: "json", maxTokens: 2500,
+      purpose: "vision", model, responseFormat: "json", maxTokens: 4000,
       messages: [{ role: "user", content }],
     });
     tried.add(out.model || model || "");
-    let r: ImportResult;
-    try {
-      r = ImportResult.parse(normalizeRawImport(parseJsonLoose(out.content), today));
-    } catch { continue; }
-    if (r.type === "unknown") break;
-    return r;
+    let raw: unknown;
+    try { raw = parseJsonLoose(out.content); } catch {
+      console.error(`[vision] ${out.model || model} 输出不是 JSON：`, out.content.slice(0, 300));
+      continue;
+    }
+    const arr = Array.isArray(raw) ? raw : [raw];
+    const ok: ImportResult[] = [];
+    for (const x of arr) {
+      const p = ImportResult.safeParse(normalizeRawImport(x, today));
+      if (p.success) { if (p.data.type !== "unknown") ok.push(p.data); }
+      else console.error(`[vision] ${out.model || model} 字段校验未过：`, JSON.stringify(x).slice(0, 300));
+    }
+    if (ok.length) return ok;
+    // 模型明确判 unknown（单对象）时不再换模型重试
+    if (!Array.isArray(raw) && (raw as { type?: unknown } | null)?.type === "unknown") break;
   }
   throw new HttpError(422, "NOT_RECOGNIZED");
 }

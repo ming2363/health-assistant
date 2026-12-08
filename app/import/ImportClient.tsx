@@ -153,8 +153,18 @@ export function ImportClient() {
       const blobs = await compressByWidth(task.file);
       const body = new FormData();
       blobs.forEach((blob, i) => body.append("image", new File([blob], `image-${i}.jpg`, { type: "image/jpeg" })));
-      const r = await api<{ imagePath: string; result: ImportResult }>("/api/import/recognize", { method: "POST", body });
-      patch(task.id, { status: "ok", imagePath: r.imagePath, item: toItem(r.result), showAll: false });
+      const r = await api<{ imagePath: string; results: ImportResult[] }>("/api/import/recognize", { method: "POST", body });
+      // 一张图可能识别出多条记录（运动列表、多日睡眠）：第一条给当前任务，其余拆成独立任务
+      const items = r.results.filter((x) => x.type !== "meal" && x.type !== "unknown");
+      if (!items.length) { patch(task.id, { status: "error", imagePath: r.imagePath }); return; }
+      patch(task.id, { status: "ok", imagePath: r.imagePath, item: toItem(items[0]!), showAll: false });
+      if (items.length > 1) {
+        const extra: Task[] = items.slice(1).map((x, i) => ({
+          id: ++seq.current, name: `${task.name} · ${i + 2}`, preview: task.preview, imagePath: r.imagePath,
+          status: "ok", item: toItem(x), manualType: null,
+        }));
+        setTasks((ts) => { const at = ts.findIndex((t) => t.id === task.id); return [...ts.slice(0, at + 1), ...extra, ...ts.slice(at + 1)]; });
+      }
     } catch (e) {
       const err = e as { status?: number; code?: string; imagePath?: string };
       if (err?.status === 422) patch(task.id, { status: "error", imagePath: err.imagePath });

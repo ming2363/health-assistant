@@ -13,7 +13,7 @@ export async function POST(req: Request) {
     for (const image of images) paths.push(await saveImage(me.userId, image));
     const imagePath = paths[0]!;
     try {
-      return json({ imagePath, result: await recognizeHealthImage(me.userId, paths) });
+      return json({ imagePath, results: await recognizeHealthImage(me.userId, paths) });
     } catch (e) {
       if (e instanceof HttpError && (e.status === 422 || e.status === 429 || e.status === 502)) return json({ code: e.code, imagePath }, { status: e.status });
       throw e;

@@ -68,8 +68,8 @@ describe("健康数据导入", () => {
     close = (await startFakeToolbox({ chat: () => ({ content: JSON.stringify({ type: "weight_report", measuredAt: "2026-11-28 12:47", fields: { weightKg: 75.6, bmi: 26.2, bodyFatPct: 24.4, bodyScore: 80, muscleKg: 54.3, visceralFat: 11, bmrKcal: 1606, bodyAge: 24, heartRate: 87 } }) }) })).close;
     const path = await saveImage(7, jpg());
     const r = await recognizeHealthImage(7, path);
-    expect(r.type).toBe("weight_report");
-    await saveImport(7, { ...r, imagePath: path });
+    expect(r[0]!.type).toBe("weight_report");
+    await saveImport(7, { ...r[0]!, imagePath: path });
     expect(await latestWeight(7)).toEqual({ date: "2026-11-28", kg: 75.6 });
     expect((await latestBody(7))?.data).toMatchObject({ bodyFatPct: 24.4, bmrKcal: 1606 });
   });
@@ -109,9 +109,33 @@ describe("健康数据导入", () => {
         : JSON.stringify({ type: "sleep", date: "2026-11-28", fields: { totalMin: 538 } }) }; },
     })).close;
     const r = await recognizeHealthImage(7, await saveImage(7, jpg()));
-    expect(r.type).toBe("sleep");
+    expect(r[0]!.type).toBe("sleep");
     expect(seen).toHaveLength(2);
     expect(seen[1].model).toBe("m1");
+  });
+
+  it("列表页输出 JSON 数组：多条记录全部返回，个别字段不合格的跳过", async () => {
+    close = (await startFakeToolbox({ chat: () => ({ content: JSON.stringify([
+      { type: "sleep", date: "2026-12-01", fields: { totalMin: 479, score: 70 } },
+      { type: "sleep", date: "2026-12-02", fields: { score: 70 } },
+      { type: "sleep", date: "2026-12-03", fields: { totalMin: 485, score: 84 } },
+    ]) }) })).close;
+    const r = await recognizeHealthImage(7, await saveImage(7, jpg()));
+    expect(r).toHaveLength(2);
+    expect(r.map((x) => (x as { date: string }).date)).toEqual(["2026-12-01", "2026-12-03"]);
+  });
+
+  it("识别路由返回 results 数组", async () => {
+    close = (await startFakeToolbox({ users: { z: { userId: 7, username: "zm", nickname: "张明", role: "user" as const } }, chat: () => ({ content: JSON.stringify([
+      { type: "workout", date: "2026-12-01", kind: "跑步", minutes: 54, kcal: 331 },
+      { type: "workout", date: "2026-12-03", kind: "力量训练", minutes: 9, kcal: 28 },
+    ]) }) })).close;
+    const f = new FormData(); f.append("image", jpg(), "a.jpg");
+    const res = await recognizeRoute(new Request("http://x", { method: "POST", headers: { cookie: "tb_session=z" }, body: f }));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.results).toHaveLength(2);
+    expect(body.results[0]).toMatchObject({ type: "workout", kind: "跑步" });
   });
 
   it("模型明确判 unknown 时不换模型重试", async () => {

@@ -12,6 +12,8 @@ const Body = z.object({
   thinking: z.enum(["off", "low", "medium", "high"]).default("off"),
   images: z.array(z.string().min(1).max(200)).max(MAX_ASK_IMAGES).optional(),
   files: z.array(z.object({ p: z.string().min(1).max(200), name: z.string().min(1).max(200) })).max(MAX_ASK_FILES).optional(),
+  // 重试：沿用会话里最后一条用户消息，不重复落库
+  retry: z.boolean().optional(),
 });
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -24,7 +26,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     // 图片/文件路径必须属于本人（保存时以用户 id 开头），防止引用他人附件
     const badPath = (p: string) => !p.startsWith(`${me.userId}/`) || p.split("/").some((s) => s === ".." || s === "");
     if (p.data.images?.some(badPath) || p.data.files?.some((f) => badPath(f.p))) throw new HttpError(400, "INVALID_INPUT");
-    return new Response(askStream(me.userId, id, p.data.text, p.data.model, p.data.thinking, p.data.images, p.data.files), { headers: { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-cache", "x-accel-buffering": "no" } });
+    return new Response(askStream(me.userId, id, p.data.text, p.data.model, p.data.thinking, p.data.images, p.data.files, p.data.retry ?? false), { headers: { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-cache", "x-accel-buffering": "no" } });
   } catch (e) {
     return errorResponse(e);
   }

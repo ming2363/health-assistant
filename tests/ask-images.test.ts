@@ -200,4 +200,28 @@ describe("问答带图提问", () => {
     expect(text).toContain("1 张图片未识别到健康数据");
     expect(text).toContain("event: done");
   });
+
+  it("重试沿用原消息的图片重新识别，不重复落库用户消息", async () => {
+    const seen: any[] = [];
+    close = (await startFakeToolbox({
+      users: { t: ME },
+      chat: () => ({ content: JSON.stringify({ type: "sleep", date: "2026-11-28", fields: { totalMin: 538 } }) }),
+      stream: (body) => { seen.push(body); return [JSON.stringify({ choices: [{ delta: { content: "睡了 8 小时 58 分。" } }] })]; },
+      // 首轮三次流式全失败（换模型也用尽），模拟「没有答完」
+      streamStatus: (_b, n) => (n <= 3 ? 500 : undefined),
+    })).close;
+    const p = await saveImage(7, jpg());
+    const { id } = await (await createSessionApi(req("t", "POST"))).json();
+    const first = await (await ask(req("t", "POST", { text: "看看睡眠", images: [p] }), params(id))).text();
+    expect(first).toContain("event: error");
+    const text = await (await ask(req("t", "POST", { text: "看看睡眠", images: [p], retry: true }), params(id))).text();
+    expect(text).toContain("event: draft");
+    expect(text).toContain("event: done");
+    const { messages } = await (await getSessionApi(req("t", "GET"), params(id))).json();
+    expect(messages.filter((m: any) => m.role === "user")).toHaveLength(1);
+    expect(messages[0].images).toEqual([p]);
+    // 重试那轮文字模型的历史里不再出现重复的裸提问
+    const retryMsgs = seen.at(-1).messages as Array<{ role: string; content: string }>;
+    expect(retryMsgs.filter((m) => m.role === "user" && m.content === "看看睡眠")).toHaveLength(0);
+  });
 });
