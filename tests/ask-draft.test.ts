@@ -174,4 +174,13 @@ describe("问答写入草稿", () => {
     expect(() => parseOps([{ g: "body", date, weightKg: 500 }])).toThrow();
     expect(() => parseOps([{ g: "activity", date, steps: 8000 }])).not.toThrow();
   });
+
+  it("weight/body 字段名混用自动归一化，不整批拒绝", () => {
+    const ops = parseOps([
+      { g: "weight", date: "2026-12-06", weightKg: 75.9 },
+      { g: "body", date: "2026-12-07", kg: 75.6, bodyFatPct: 24.4 },
+    ]);
+    expect(ops[0]).toMatchObject({ g: "weight", kg: 75.9 });
+    expect(ops[1]).toMatchObject({ g: "body", weightKg: 75.6, bodyFatPct: 24.4 });
+  });
 });

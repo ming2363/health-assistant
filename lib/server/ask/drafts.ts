@@ -119,7 +119,15 @@ export async function draftsByMessage(messageIds: number[]): Promise<Map<number,
 }
 
 export function parseOps(raw: unknown): DraftOp[] {
-  const p = DraftOps.safeParse(raw);
+  // 模型偶尔混用 weight/body 两组的字段名（weightKg↔kg），先归一化再校验，避免一行字段名不对整批被拒
+  const norm = (r: unknown) => {
+    if (!r || typeof r !== "object") return r;
+    const o = r as Record<string, unknown>;
+    if (o.g === "weight" && o.kg == null && typeof o.weightKg === "number") return { ...o, kg: o.weightKg };
+    if (o.g === "body" && o.weightKg == null && typeof o.kg === "number") return { ...o, weightKg: o.kg };
+    return o;
+  };
+  const p = DraftOps.safeParse(Array.isArray(raw) ? raw.map(norm) : raw);
   if (!p.success) throw new HttpError(400, "INVALID_INPUT");
   return p.data;
 }
