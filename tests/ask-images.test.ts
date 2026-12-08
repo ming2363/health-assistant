@@ -11,6 +11,7 @@ import { POST as createSessionApi } from "@/app/api/ask/sessions/route";
 import { GET as getSessionApi } from "@/app/api/ask/sessions/[id]/route";
 import { POST as ask } from "@/app/api/ask/sessions/[id]/messages/route";
 import { POST as upload } from "@/app/api/ask/images/route";
+import { MARK } from "@/lib/server/recognize/split";
 
 const ME = { userId: 7, username: "zm", nickname: "张明", role: "user" as const };
 const jpg = () => new Blob([Buffer.from([0xff, 0xd8, 0xff, 0xd9])], { type: "image/jpeg" });
@@ -65,10 +66,12 @@ describe("问答带图提问", () => {
     const text = await (await ask(req("t", "POST", { text: "看看我昨晚的睡眠", images: [p] }), params(id))).text();
     expect(text).toContain("event: draft");
     expect(text).toContain("提取了：睡眠");
-    // 文字模型收到的用户消息附带识别结果与防重复提示
+    // 文字模型收到的用户消息附带识别结果、防重复提示与用户身体信息
     const userMsg = seen[0].messages.at(-1).content as string;
     expect(userMsg).toContain("totalMin");
     expect(userMsg).toContain("不要再调用 propose_import");
+    expect(userMsg).toContain("用户身体信息与目标");
+    expect(userMsg).toContain("先结合这些信息分析");
     // 历史里用户消息带图片
     const { messages } = await (await getSessionApi(req("t", "GET"), params(id))).json();
     expect(messages[0].images).toEqual([p]);
@@ -103,30 +106,60 @@ describe("问答带图提问", () => {
     expect(up.paths[0]).toMatch(/^7\//);
   });
 
-  it("餐食照片转记一餐识别，回答附确认入口链接", async () => {
+  it("餐食照片等识别完成后结合身体信息分析，回答附确认入口链接", async () => {
     const seen: any[] = [];
+    const R1 = { items: [{ name: "米饭", kind: "food", grams: 150, gramsBasis: "约一碗", kcalPer100g: 116, proteinPer100g: 2.6, carbPer100g: 25.9, fatPer100g: 0.3, confidence: 0.9, dishId: null }] };
     close = (await startFakeToolbox({
       users: { t: ME },
-      chat: () => ({ content: JSON.stringify({ type: "meal" }) }),
-      stream: (body) => { seen.push(body); return [JSON.stringify({ choices: [{ delta: { content: "已开始识别这一餐，完成后点下方链接确认。" } }] })]; },
+      chat: (body) => ({ content: JSON.stringify(JSON.stringify(body.messages).includes("请为每种食物选定数据来源") ? { items: [] } : { type: "meal" }) }),
+      stream: (body) => {
+        // 管线看图轮的消息是多模态数组；文字回答轮是字符串
+        if (Array.isArray(body.messages.at(-1).content)) return [JSON.stringify({ choices: [{ delta: { content: `一碗米饭。\n${MARK}\n${JSON.stringify(R1)}` } }] })];
+        seen.push(body);
+        return [JSON.stringify({ choices: [{ delta: { content: "这碗米饭约 174 千卡，占今日预算不多，点下方链接确认这一餐。" } }] })];
+      },
     })).close;
     const p = await saveImage(7, jpg());
     const { id } = await (await createSessionApi(req("t", "POST"))).json();
     const text = await (await ask(req("t", "POST", { text: "帮我识别并记录图片内容", images: [p] }), params(id))).text();
-    expect(text).toContain("餐食照片，已开始识别");
+    expect(text).toContain("识别餐食内容…");
+    expect(text).toContain("餐食识别完成");
     expect(text).toContain("去确认这一餐");
     expect(text).not.toContain("event: draft");
-    // 文字模型收到餐食说明（管线里的多模态消息是数组，按字符串区分）
-    const note = seen.map((b) => b.messages.at(-1).content).find((c: unknown) => typeof c === "string" && c.includes("不要编造食物清单"));
-    expect(note).toBeTruthy();
+    // 文字模型收到食物清单、营养合计与用户身体信息，且要求先分析再提示确认
+    const userMsg = seen[0].messages.at(-1).content as string;
+    expect(userMsg).toContain("米饭");
+    expect(userMsg).toContain("totals");
+    expect(userMsg).toContain("用户身体信息与目标");
+    expect(userMsg).toContain("最后再提醒用户核对确认记录");
     const meals = await rowsOf("meals");
     expect(meals).toHaveLength(1);
     expect(meals[0].photo_path).toBe(p);
+    expect(meals[0].status).toBe("pending_confirm");
     expect(text).toContain(`/meal?id=${meals[0].id}`);
-    // 等后台识别结束，避免落库写进下一个用例重置后的库
-    const { isFinished } = await import("@/lib/server/recognize/bus");
-    for (let i = 0; i < 100 && !isFinished(meals[0].id); i++) await new Promise((r) => setTimeout(r, 50));
-    expect(isFinished(meals[0].id)).toBe(true);
+  });
+
+  it("餐食识别失败时如实告知并保留重试入口", async () => {
+    const seen: any[] = [];
+    close = (await startFakeToolbox({
+      users: { t: ME },
+      chat: () => ({ content: JSON.stringify({ type: "meal" }) }),
+      stream: (body) => {
+        if (Array.isArray(body.messages.at(-1).content)) return [JSON.stringify({ choices: [{ delta: { content: "图片看不清。" } }] })];
+        seen.push(body);
+        return [JSON.stringify({ choices: [{ delta: { content: "这张餐食照片没识别成功，可以点下方链接重试。" } }] })];
+      },
+    })).close;
+    const p = await saveImage(7, jpg());
+    const { id } = await (await createSessionApi(req("t", "POST"))).json();
+    const text = await (await ask(req("t", "POST", { text: "帮我识别并记录图片内容", images: [p] }), params(id))).text();
+    expect(text).toContain("餐食识别失败");
+    expect(text).toContain("去确认这一餐");
+    const userMsg = seen[0].messages.at(-1).content as string;
+    expect(userMsg).toContain("不要编造食物清单");
+    expect(userMsg).not.toContain("用户身体信息与目标");
+    expect((await rowsOf("meals"))[0].status).toBe("failed");
+    expect(text).toContain("event: done");
   });
 
   it("多张不同运动截图逐张识别，合并成一个草稿里的多条运动记录", async () => {

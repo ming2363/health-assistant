@@ -6,10 +6,12 @@ import { runTool, TOOLS } from "./tools";
 import { WRITE_TOOLS, WRITE_TOOL_NAMES, runWriteTool } from "./write-tools";
 import { attachDraftMessage, createDraft, parseOps } from "./drafts";
 import { recognizeHealthImage, importToOps, type ImportResult } from "../import/health-image";
+import { itemTotals } from "@/lib/calc/nutrition";
+import { loadToday } from "../today";
 import { DRAFT_GROUPS } from "@/lib/calc/draft-groups";
 import { mealTypeAt } from "@/lib/calc/meal-type";
-import { createMealDraft } from "../repo/meals";
-import { startRecognition } from "../recognize/bus";
+import { createMealDraft, getMeal } from "../repo/meals";
+import { startRecognition, subscribe } from "../recognize/bus";
 import { runRecognition } from "../recognize/pipeline";
 import { today } from "../time";
 
@@ -59,16 +61,35 @@ export function askStream(userId: number, sessionId: number, question: string, m
             else items.push(s.value);
           });
           const notes: string[] = [];
+          let mealOk = false;
           if (mealPhotos.length) {
-            // 餐食照片：转记一餐同款识别管线（最多 3 张），确认入口随回答给链接
+            // 餐食照片：转记一餐同款识别管线（最多 3 张），等识别完成后结合身体信息分析，确认入口随回答给链接
             const photos = mealPhotos.slice(0, 3);
             const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Shanghai", hour: "2-digit", hourCycle: "h23" }).format(new Date()));
             const mealId = await createMealDraft(userId, { date: today(), mealType: mealTypeAt(hour), photoPath: photos[0]!, morePhotos: photos.slice(1), text: null });
-            startRecognition(mealId, (emit) => runRecognition(userId, mealId, { photos, text: null }, emit));
             refs.push({ label: "去确认这一餐", href: `/meal?id=${mealId}` });
-            const ms = "餐食照片，已开始识别";
-            steps.push(ms); ctrl.enqueue(event("step", { label: ms }));
-            notes.push("\n\n[系统已把用户的餐食照片创建为餐食记录并在后台识别，回答下方已附确认入口链接。简短告知用户识别已开始、完成后点链接核对确认这一餐；不要调用 propose_import，不要编造食物清单]");
+            const stageLabel: Record<string, string> = { look: "识别餐食内容…", match: "匹配食物库…", calc: "计算营养成分…" };
+            const done = startRecognition(mealId, (emit) => runRecognition(userId, mealId, { photos, text: null }, emit));
+            const unsub = subscribe(mealId, (e) => {
+              if (e.type !== "stage" || e.state !== "start") return;
+              const l = stageLabel[e.key];
+              if (l && !steps.includes(l)) { steps.push(l); ctrl.enqueue(event("step", { label: l })); }
+            });
+            await done;
+            unsub?.();
+            const meal = await getMeal(userId, mealId);
+            const mItems = (meal?.recognizeLog as { items?: Array<{ name: string; grams: number; kcalPer100g: number; proteinPer100g: number; carbPer100g: number; fatPer100g: number }> } | null)?.items;
+            if (meal?.status === "pending_confirm" && mItems?.length) {
+              mealOk = true;
+              const totals = itemTotals(mItems.map((i) => ({ grams: i.grams, kcal_per100g: i.kcalPer100g, protein_per100g: i.proteinPer100g, carb_per100g: i.carbPer100g, fat_per100g: i.fatPer100g })));
+              const ms = "餐食识别完成";
+              steps.push(ms); ctrl.enqueue(event("step", { label: ms }));
+              notes.push(`\n\n[系统已识别用户的餐食照片，食物清单与营养合计如下，回答下方已附确认入口链接。不要调用 propose_import，不要逐条复述清单]\n${JSON.stringify({ items: mItems.map((i) => ({ name: i.name, grams: i.grams })), totals })}`);
+            } else {
+              const ms = "餐食识别失败";
+              steps.push(ms); ctrl.enqueue(event("step", { label: ms }));
+              notes.push("\n\n[用户的餐食照片识别失败，回答下方已附餐食入口链接。如实告知用户识别失败，可点链接重试或改用文字描述；不要编造食物清单]");
+            }
           }
           if (items.length) {
             const ops = parseOps(items.flatMap(importToOps));
@@ -77,7 +98,7 @@ export function askStream(userId: number, sessionId: number, question: string, m
             ctrl.enqueue(event("draft", { id, kind: "import", ops }));
             const ex = `提取了：${[...new Set(ops.map((o) => DRAFT_GROUPS[o.g as keyof typeof DRAFT_GROUPS]?.name ?? o.g))].join("、")}`;
             if (!steps.includes(ex)) { steps.push(ex); ctrl.enqueue(event("step", { label: ex })); }
-            notes.push(`\n\n[系统已识别用户图片并生成待确认草稿，数据如下。回答时结合这些数据；草稿已存在，不要再调用 propose_import 重复生成]\n${JSON.stringify(items)}`);
+            notes.push(`\n\n[系统已识别用户图片并生成待确认草稿，数据如下。草稿已存在，不要再调用 propose_import 重复生成]\n${JSON.stringify(items)}`);
           }
           if (!mealPhotos.length && !items.length) {
             const miss = "图片未识别到健康数据";
@@ -87,6 +108,16 @@ export function askStream(userId: number, sessionId: number, question: string, m
             const miss = `${failed} 张图片未识别到健康数据`;
             steps.push(miss); ctrl.enqueue(event("step", { label: miss }));
             notes.push(`\n\n[另有 ${failed} 张图片未识别出健康数据。简短告知用户哪部分没识别到，可建议图片清晰完整或用文字补充数值]`);
+          }
+          if (mealOk || items.length) {
+            // 识别成功才注入用户身体信息与目标，要求先对照分析再提示确认记录
+            const t = await loadToday(userId);
+            const ctx = {
+              profile: t.profile, goal: t.goal, currentWeight: t.currentWeight,
+              budget: t.budget && { kcal: t.budget.kcal, proteinG: t.budget.proteinG, carbG: t.budget.carbG, fatG: t.budget.fatG },
+              eatenToday: t.eaten, burnToday: t.burnKcal, leftKcal: t.leftKcal, waterToday: t.water.total,
+            };
+            notes.push(`\n\n[用户身体信息与目标（今日实时）：${JSON.stringify(ctx)}\n回答要求：先结合这些信息分析上面识别到的内容，对照目标进度、今日热量预算与已摄入/消耗给出具体数字和简短建议，最后再提醒用户核对确认记录]`);
           }
           imgNote = notes.join("");
         }
