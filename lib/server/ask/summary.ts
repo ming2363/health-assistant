@@ -4,7 +4,7 @@ import { getSessionSummary, saveSessionSummary, messagesForSummary } from "../re
 // 滚动摘要：会话超出逐字窗口（最近 10 条）后，把滑出的旧消息压缩进会话摘要，
 // 下次提问随系统提示注入。回答完成后异步执行，失败不影响对话。
 const KEEP = 10;
-const MODEL = "deepseek-v4.1-flash-1017";
+const MODEL = "qwen4-35b-a3b";
 
 export async function updateSummary(userId: number, sessionId: number): Promise<void> {
   try {

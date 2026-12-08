@@ -109,7 +109,7 @@ describe("会话滚动摘要", () => {
     const s1 = await getSessionSummary(sid);
     expect(s1.summary).toBe('{"facts":["用户每周练三次哑铃"]}');
     expect(s1.upto).toBe(ids[3]);
-    expect(captured.model).toBe("deepseek-v4.1-flash-1017");
+    expect(captured.model).toBe("qwen4-35b-a3b");
     expect(captured.userId).toBe(7);
     const lines = captured.messages[1].content as string;
     expect(lines).toContain("消息1");

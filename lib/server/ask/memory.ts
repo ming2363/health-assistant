@@ -4,7 +4,7 @@ import { env } from "../env";
 // 记账归专用服务账号。QDRANT_URL 未配置时整体禁用，问答不受影响。
 const COLLECTION = "health_memories";
 const DIMS = 2560; // 网关 qwen3-vl-embedding 输出维度
-const EXTRACT_MODEL = "deepseek-v4.1-flash-1017";
+const EXTRACT_MODEL = "qwen4-35b-a3b";
 
 type MemoryClient = {
   search(query: string, config: { filters: { user_id: string }; topK: number }): Promise<{ results: Array<{ memory: string }> }>;
