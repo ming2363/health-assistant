@@ -224,4 +224,22 @@ describe("问答带图提问", () => {
     const retryMsgs = seen.at(-1).messages as Array<{ role: string; content: string }>;
     expect(retryMsgs.filter((m) => m.role === "user" && m.content === "看看睡眠")).toHaveLength(0);
   });
+
+  it("单张列表截图识别出多条记录时合并进一个草稿", async () => {
+    close = (await startFakeToolbox({
+      users: { t: ME },
+      chat: () => ({ content: JSON.stringify([
+        { type: "workout", date: "2026-12-08", kind: "跑步", minutes: 32, kcal: 310 },
+        { type: "workout", date: "2026-12-08", kind: "力量训练", minutes: 40, kcal: 220 },
+      ]) }),
+      stream: () => [JSON.stringify({ choices: [{ delta: { content: "跑步和力量训练都整理好了。" } }] })],
+    })).close;
+    const p = await saveImage(7, jpg());
+    const { id } = await (await createSessionApi(req("t", "POST"))).json();
+    const text = await (await ask(req("t", "POST", { text: "帮我识别并记录图片内容", images: [p] }), params(id))).text();
+    const draftLine = text.split("\n").find((l) => l.startsWith("data: ") && l.includes('"kind":"import"'));
+    const draft = JSON.parse(draftLine!.slice(6));
+    expect(draft.ops).toHaveLength(2);
+    expect(draft.ops.map((o: any) => o.kind).sort()).toEqual(["力量训练", "跑步"]);
+  });
 });
