@@ -49,3 +49,21 @@ export async function historyForModel(sessionId: number, limit = 10) {
   const [rows] = await database().query<any[]>("SELECT role, content FROM chat_messages WHERE session_id = ? ORDER BY id DESC LIMIT ?", [sessionId, limit]);
   return rows.reverse().map((r) => ({ role: r.role, content: r.content }));
 }
+
+export async function getSessionSummary(sessionId: number): Promise<{ summary: string | null; upto: number }> {
+  const [rows] = await database().query<any[]>("SELECT summary, summary_upto FROM chat_sessions WHERE id = ?", [sessionId]);
+  return { summary: rows[0]?.summary ?? null, upto: Number(rows[0]?.summary_upto ?? 0) };
+}
+
+export async function saveSessionSummary(sessionId: number, summary: string, upto: number) {
+  await database().query("UPDATE chat_sessions SET summary = ?, summary_upto = ? WHERE id = ?", [summary, upto, sessionId]);
+}
+
+// 已滑出逐字窗口（最近 keep 条）且尚未摘要过的消息
+export async function messagesForSummary(sessionId: number, upto: number, keep: number) {
+  const [rows] = await database().query<any[]>(
+    "SELECT id, role, content FROM chat_messages WHERE session_id = ? AND id > ? AND id <= COALESCE((SELECT id FROM chat_messages WHERE session_id = ? ORDER BY id DESC LIMIT 1 OFFSET ?), 0) ORDER BY id",
+    [sessionId, upto, sessionId, keep],
+  );
+  return rows as Array<{ id: number; role: "user" | "assistant"; content: string }>;
+}

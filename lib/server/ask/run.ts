@@ -1,6 +1,8 @@
 import { aiChatStream, aiModels } from "../toolbox";
 import { HttpError } from "../errors";
-import { addMessage, historyForModel, renameIfDefault, type MsgFile } from "../repo/chat";
+import { addMessage, getSessionSummary, historyForModel, renameIfDefault, type MsgFile } from "../repo/chat";
+import { recallMemories, rememberTurn } from "./memory";
+import { updateSummary } from "./summary";
 import { extractFileText } from "./files";
 import { parseSse } from "./sse";
 import { runTool, TOOLS } from "./tools";
@@ -44,7 +46,7 @@ export function askStream(userId: number, sessionId: number, question: string, m
       let qopts: string[] | null = null;
       let qText = "";
       try {
-        const history = await historyForModel(sessionId);
+        const [history, mems, sess] = await Promise.all([historyForModel(sessionId), recallMemories(userId, question), getSessionSummary(sessionId)]);
         await addMessage(sessionId, "user", question, [], [], null, imagePaths?.length ? imagePaths : null, files?.length ? files : null);
         await renameIfDefault(sessionId, question);
         // 带图提问：每张图独立识别（多张图可能是不同页面，如两次运动），合并结果生成待确认草稿，再交给文字模型作答
@@ -138,7 +140,10 @@ export function askStream(userId: number, sessionId: number, question: string, m
           }
           fileNote = `\n\n${parts.join("\n\n")}`;
         }
-        const base: any[] = [{ role: "system", content: SYSTEM.replace("{today}", today()) }, ...history, { role: "user", content: question + imgNote + fileNote }];
+        // 长期记忆与更早对话的滚动摘要随上下文注入；都以工具查到的实时数据为准
+        const memNote = mems.length ? `\n\n[用户的长期记忆（历史对话沉淀，可能过时，以工具查到的实时数据为准）：${mems.join("；")}]` : "";
+        const system = SYSTEM.replace("{today}", today()) + (sess.summary ? `\n\n本会话更早对话的摘要：${sess.summary}` : "");
+        const base: any[] = [{ role: "system", content: system }, ...history, { role: "user", content: question + memNote + imgNote + fileNote }];
         let messages = base;
         let round = 0;
         let cur = model;
@@ -203,6 +208,9 @@ export function askStream(userId: number, sessionId: number, question: string, m
         const id = await addMessage(sessionId, "assistant", answer, steps, refs, qopts);
         for (const d of draftIds) await attachDraftMessage(d, id);
         ctrl.enqueue(event("done", { messageId: id }));
+        // 回答落库后异步沉淀长期记忆并滚动压缩旧消息，不阻塞用户
+        void rememberTurn(userId, question, answer);
+        void updateSummary(userId, sessionId);
       } catch (e) {
         ctrl.enqueue(event("error", { code: e instanceof HttpError ? e.code : "FAILED" }));
       } finally {

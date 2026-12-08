@@ -10,6 +10,11 @@ const schema = z.object({
   TOOLBOX_APP_CODE: z.string().min(1),
   TOOLBOX_APP_SECRET: z.string().min(1),
   UPLOAD_DIR: z.string().default("./data/uploads"),
+  // 长期记忆（Mem0 + Qdrant）：QDRANT_URL 未配置时整体禁用
+  QDRANT_URL: z.string().url().optional(),
+  MEMORY_SECRET: z.string().default(""),
+  MEMORY_USER_ID: z.coerce.number().default(0),
+  MEMORY_LLM_BASE_URL: z.string().url().default("http://127.0.0.1:3001/health/api/memory-llm/v1"),
 });
 export type Env = z.infer<typeof schema>;
 

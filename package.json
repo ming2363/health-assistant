@@ -20,8 +20,10 @@
     "foodlib:import": "node --env-file=.env scripts/foodlib-import.mjs"
   },
   "dependencies": {
+    "@qdrant/js-client-rest": "^1.18.0",
     "exceljs": "^4.4.0",
     "fflate": "^0.8.4",
+    "mem0ai": "^3.3.1",
     "mysql2": "^3.24.4",
     "next": "16.3.6",
     "pdfjs-dist": "^6.5.438",
