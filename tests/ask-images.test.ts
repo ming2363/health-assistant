@@ -128,4 +128,43 @@ describe("问答带图提问", () => {
     for (let i = 0; i < 100 && !isFinished(meals[0].id); i++) await new Promise((r) => setTimeout(r, 50));
     expect(isFinished(meals[0].id)).toBe(true);
   });
+
+  it("多张不同运动截图逐张识别，合并成一个草稿里的多条运动记录", async () => {
+    let n = 0;
+    close = (await startFakeToolbox({
+      users: { t: ME },
+      chat: () => ({ content: JSON.stringify(++n === 1
+        ? { type: "workout", date: "2026-12-08", kind: "跑步", minutes: 32, kcal: 310 }
+        : { type: "workout", date: "2026-12-08", kind: "力量训练", minutes: 40, kcal: 220 }) }),
+      stream: () => [JSON.stringify({ choices: [{ delta: { content: "下午跑步 32 分钟、力量训练 40 分钟，已生成草稿。" } }] })],
+    })).close;
+    const p1 = await saveImage(7, jpg());
+    const p2 = await saveImage(7, jpg());
+    const { id } = await (await createSessionApi(req("t", "POST"))).json();
+    const text = await (await ask(req("t", "POST", { text: "帮我识别并记录图片内容", images: [p1, p2] }), params(id))).text();
+    expect(text).toContain("提取了：运动");
+    expect(text).not.toContain("未识别到健康数据");
+    const draftLine = text.split("\n").find((l) => l.startsWith("data: ") && l.includes('"kind":"import"'));
+    const draft = JSON.parse(draftLine!.slice(6));
+    expect(draft.ops).toHaveLength(2);
+    expect(draft.ops.map((o: any) => o.kind).sort()).toEqual(["力量训练", "跑步"]);
+    const { messages } = await (await getSessionApi(req("t", "GET"), params(id))).json();
+    expect(messages[1].drafts).toHaveLength(1);
+  });
+
+  it("部分图片识别失败时，成功的照常出草稿并提示失败张数", async () => {
+    let n = 0;
+    close = (await startFakeToolbox({
+      users: { t: ME },
+      chat: () => ({ content: JSON.stringify(++n === 1 ? { type: "workout", date: "2026-12-08", kind: "跑步", minutes: 32, kcal: 310 } : { type: "unknown" }) }),
+      stream: () => [JSON.stringify({ choices: [{ delta: { content: "跑步记录已生成草稿，另一张没识别到数据。" } }] })],
+    })).close;
+    const p1 = await saveImage(7, jpg());
+    const p2 = await saveImage(7, jpg());
+    const { id } = await (await createSessionApi(req("t", "POST"))).json();
+    const text = await (await ask(req("t", "POST", { text: "帮我识别并记录图片内容", images: [p1, p2] }), params(id))).text();
+    expect(text).toContain("event: draft");
+    expect(text).toContain("1 张图片未识别到健康数据");
+    expect(text).toContain("event: done");
+  });
 });

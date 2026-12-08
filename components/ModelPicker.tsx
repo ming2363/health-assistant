@@ -15,7 +15,7 @@ export function ModelPicker({ purpose, value, onChange }: { purpose: Purpose; va
   useEffect(() => {
     let alive = true;
     api<{ models: Model[] }>(`/api/ai/models?purpose=${purpose}`)
-      .then((r) => { if (!alive) return; setList(r.models); const saved = localStorage.getItem(KEY[purpose]); onChange(r.models.some((m) => m.model === saved) ? saved : null); })
+      .then((r) => { if (!alive) return; setList([...r.models].sort((a, b) => a.label.localeCompare(b.label))); const saved = localStorage.getItem(KEY[purpose]); onChange(r.models.some((m) => m.model === saved) ? saved : null); })
       .catch(() => {});
     return () => { alive = false; };
     // 只在挂载时读取一次

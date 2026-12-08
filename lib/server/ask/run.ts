@@ -5,7 +5,7 @@ import { parseSse } from "./sse";
 import { runTool, TOOLS } from "./tools";
 import { WRITE_TOOLS, WRITE_TOOL_NAMES, runWriteTool } from "./write-tools";
 import { attachDraftMessage, createDraft, parseOps } from "./drafts";
-import { recognizeHealthImage, importToOps } from "../import/health-image";
+import { recognizeHealthImage, importToOps, type ImportResult } from "../import/health-image";
 import { DRAFT_GROUPS } from "@/lib/calc/draft-groups";
 import { mealTypeAt } from "@/lib/calc/meal-type";
 import { createMealDraft } from "../repo/meals";
@@ -44,37 +44,51 @@ export function askStream(userId: number, sessionId: number, question: string, m
         const history = await historyForModel(sessionId);
         await addMessage(sessionId, "user", question, [], [], null, imagePaths?.length ? imagePaths : null);
         await renameIfDefault(sessionId, question);
-        // 带图提问：先走导入页同款视觉识别，识别出的数据直接生成待确认草稿，并把结果交给文字模型作答
+        // 带图提问：每张图独立识别（多张图可能是不同页面，如两次运动），合并结果生成待确认草稿，再交给文字模型作答
         let imgNote = "";
         if (imagePaths?.length) {
           const step = "识别图片内容…";
           steps.push(step); ctrl.enqueue(event("step", { label: step }));
-          try {
-            const r = await recognizeHealthImage(userId, imagePaths);
-            if (r.type === "meal") {
-              // 餐食照片：转记一餐同款识别管线（最多 3 张），确认入口随回答给链接
-              const photos = imagePaths.slice(0, 3);
-              const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Shanghai", hour: "2-digit", hourCycle: "h23" }).format(new Date()));
-              const mealId = await createMealDraft(userId, { date: today(), mealType: mealTypeAt(hour), photoPath: photos[0]!, morePhotos: photos.slice(1), text: null });
-              startRecognition(mealId, (emit) => runRecognition(userId, mealId, { photos, text: null }, emit));
-              refs.push({ label: "去确认这一餐", href: `/meal?id=${mealId}` });
-              const ms = "餐食照片，已开始识别";
-              steps.push(ms); ctrl.enqueue(event("step", { label: ms }));
-              imgNote = "\n\n[系统已把用户的餐食照片创建为餐食记录并在后台识别，回答下方已附确认入口链接。简短告知用户识别已开始、完成后点链接核对确认这一餐；不要调用 propose_import，不要编造食物清单]";
-            } else {
-              const ops = parseOps(importToOps(r));
-              const id = await createDraft(userId, sessionId, "import", ops);
-              draftIds.push(id);
-              ctrl.enqueue(event("draft", { id, kind: "import", ops }));
-              const ex = `提取了：${[...new Set(ops.map((o) => DRAFT_GROUPS[o.g as keyof typeof DRAFT_GROUPS]?.name ?? o.g))].join("、")}`;
-              if (!steps.includes(ex)) { steps.push(ex); ctrl.enqueue(event("step", { label: ex })); }
-              imgNote = `\n\n[系统已识别用户图片并生成待确认草稿，数据如下。回答时结合这些数据；草稿已存在，不要再调用 propose_import 重复生成]\n${JSON.stringify(r)}`;
-            }
-          } catch {
+          const settled = await Promise.allSettled(imagePaths.map((p) => recognizeHealthImage(userId, p)));
+          const mealPhotos: string[] = [];
+          const items: ImportResult[] = [];
+          let failed = 0;
+          settled.forEach((s, i) => {
+            if (s.status !== "fulfilled") { failed++; return; }
+            if (s.value.type === "meal") mealPhotos.push(imagePaths[i]!);
+            else items.push(s.value);
+          });
+          const notes: string[] = [];
+          if (mealPhotos.length) {
+            // 餐食照片：转记一餐同款识别管线（最多 3 张），确认入口随回答给链接
+            const photos = mealPhotos.slice(0, 3);
+            const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Shanghai", hour: "2-digit", hourCycle: "h23" }).format(new Date()));
+            const mealId = await createMealDraft(userId, { date: today(), mealType: mealTypeAt(hour), photoPath: photos[0]!, morePhotos: photos.slice(1), text: null });
+            startRecognition(mealId, (emit) => runRecognition(userId, mealId, { photos, text: null }, emit));
+            refs.push({ label: "去确认这一餐", href: `/meal?id=${mealId}` });
+            const ms = "餐食照片，已开始识别";
+            steps.push(ms); ctrl.enqueue(event("step", { label: ms }));
+            notes.push("\n\n[系统已把用户的餐食照片创建为餐食记录并在后台识别，回答下方已附确认入口链接。简短告知用户识别已开始、完成后点链接核对确认这一餐；不要调用 propose_import，不要编造食物清单]");
+          }
+          if (items.length) {
+            const ops = parseOps(items.flatMap(importToOps));
+            const id = await createDraft(userId, sessionId, "import", ops);
+            draftIds.push(id);
+            ctrl.enqueue(event("draft", { id, kind: "import", ops }));
+            const ex = `提取了：${[...new Set(ops.map((o) => DRAFT_GROUPS[o.g as keyof typeof DRAFT_GROUPS]?.name ?? o.g))].join("、")}`;
+            if (!steps.includes(ex)) { steps.push(ex); ctrl.enqueue(event("step", { label: ex })); }
+            notes.push(`\n\n[系统已识别用户图片并生成待确认草稿，数据如下。回答时结合这些数据；草稿已存在，不要再调用 propose_import 重复生成]\n${JSON.stringify(items)}`);
+          }
+          if (!mealPhotos.length && !items.length) {
             const miss = "图片未识别到健康数据";
             if (!steps.includes(miss)) { steps.push(miss); ctrl.enqueue(event("step", { label: miss })); }
-            imgNote = "\n\n[用户上传了图片，但未能从中识别出健康数据。如实告知用户，并尽力回答其文字问题；可建议图片清晰完整或改用文字描述]";
+            notes.push("\n\n[用户上传了图片，但未能从中识别出健康数据。如实告知用户，并尽力回答其文字问题；可建议图片清晰完整或改用文字描述]");
+          } else if (failed) {
+            const miss = `${failed} 张图片未识别到健康数据`;
+            steps.push(miss); ctrl.enqueue(event("step", { label: miss }));
+            notes.push(`\n\n[另有 ${failed} 张图片未识别出健康数据。简短告知用户哪部分没识别到，可建议图片清晰完整或用文字补充数值]`);
           }
+          imgNote = notes.join("");
         }
         const base: any[] = [{ role: "system", content: SYSTEM.replace("{today}", today()) }, ...history, { role: "user", content: question + imgNote }];
         let messages = base;
