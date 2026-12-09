@@ -328,9 +328,9 @@ export function DataClient() {
                 {hrPoints.length > 1 && <div className="svg-wrap"><LineChart points={hrPoints} from={rf} to={rt} color="var(--red)" unit="次/分" /></div>}
                 {lastSleep?.avgHr != null && (
                   <div className="vital-grid num">
-                    <div className="vital-cell"><div className="k" style={{ color: "var(--red)" }}>睡眠平均心率</div><div className="v">{lastSleep.avgHr}<small>次/分</small></div><Delta d={dayDelta(lastSleep.avgHr, prevSleep?.avgHr, lastSleep.date, prevSleep?.date, 0)} unit="次/分" /></div>
-                    {lastSleep.avgSpo2 != null && <div className="vital-cell"><div className="k" style={{ color: "var(--blue)" }}>平均血氧</div><div className="v">{lastSleep.avgSpo2}<small>%</small></div><Delta d={dayDelta(lastSleep.avgSpo2, prevSleep?.avgSpo2, lastSleep.date, prevSleep?.date, 0)} unit="%" /></div>}
-                    {lastSleep.avgResp != null && <div className="vital-cell"><div className="k" style={{ color: "var(--teal)" }}>平均呼吸</div><div className="v">{lastSleep.avgResp}<small>次/分</small></div><Delta d={dayDelta(lastSleep.avgResp, prevSleep?.avgResp, lastSleep.date, prevSleep?.date, 1)} unit="次/分" /></div>}
+                    <div className="vital-cell"><div className="k" style={{ color: "var(--red)" }}>睡眠平均心率</div><div className="v">{lastSleep.avgHr}<small>次/分</small></div><Delta d={dayDelta(lastSleep.avgHr, prevSleep?.avgHr, lastSleep.date, prevSleep?.date, 0)} /></div>
+                    {lastSleep.avgSpo2 != null && <div className="vital-cell"><div className="k" style={{ color: "var(--blue)" }}>平均血氧</div><div className="v">{lastSleep.avgSpo2}<small>%</small></div><Delta d={dayDelta(lastSleep.avgSpo2, prevSleep?.avgSpo2, lastSleep.date, prevSleep?.date, 0)} /></div>}
+                    {lastSleep.avgResp != null && <div className="vital-cell"><div className="k" style={{ color: "var(--teal)" }}>平均呼吸</div><div className="v">{lastSleep.avgResp}<small>次/分</small></div><Delta d={dayDelta(lastSleep.avgResp, prevSleep?.avgResp, lastSleep.date, prevSleep?.date, 1)} /></div>}
                   </div>
                 )}
                 {data?.body?.data.heartRate != null && <div className="row"><div className="body"><div className="title">体脂秤测量时心率</div><div className="sub">{md(data.body.date)} {data.body.measuredAt.slice(11)}</div></div><span className="val num">{data.body.data.heartRate} 次/分</span></div>}
