@@ -43,10 +43,10 @@
 
 /* 心率/血氧/呼吸三列 */
 .vital-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:.5px solid var(--sep)}
-.vital-cell{padding:16px;position:relative}
+.vital-cell{padding:16px 12px;position:relative}
 .vital-cell+.vital-cell::before{content:"";position:absolute;left:0;top:14px;bottom:14px;border-left:.5px solid var(--sep)}
 .vital-cell .k{font-size:13px;color:var(--label2)}
-.vital-cell .v{font-size:24px;font-weight:700;margin-top:4px;line-height:1.1}
+.vital-cell .v{font-size:24px;font-weight:700;margin-top:4px;line-height:1.1;white-space:nowrap}
 .vital-cell .v small{font-size:12px;font-weight:500;color:var(--label2);margin-left:2px}
 
 .row .body{flex:1;min-width:0}
