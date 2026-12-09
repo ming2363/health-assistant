@@ -24,6 +24,22 @@ export async function prevBody(userId: number, beforeDate: string): Promise<{ da
   return rows[0] ? { date: rows[0].date, data: parse<BodyData>(rows[0].data) } : null;
 }
 
+// 当日详情：带原始截图路径的单日记录
+export async function bodyOfDay(userId: number, date: string): Promise<{ date: string; measuredAt: string; data: BodyData; imagePath: string | null } | null> {
+  const [rows] = await database().query<any[]>("SELECT DATE_FORMAT(date, '%Y-%m-%d') AS date, DATE_FORMAT(measured_at, '%Y-%m-%d %H:%i') AS m, data, image_path AS img FROM body_compositions WHERE user_id = ? AND date = ?", [userId, date]);
+  return rows[0] ? { date: rows[0].date, measuredAt: rows[0].m, data: parse<BodyData>(rows[0].data), imagePath: rows[0].img } : null;
+}
+
+export async function sleepOfDay(userId: number, date: string): Promise<(SleepData & { date: string; imagePath: string | null }) | null> {
+  const [rows] = await database().query<any[]>("SELECT DATE_FORMAT(date, '%Y-%m-%d') AS date, data, image_path AS img FROM sleeps WHERE user_id = ? AND date = ?", [userId, date]);
+  return rows[0] ? { date: rows[0].date, ...parse<SleepData>(rows[0].data), imagePath: rows[0].img } : null;
+}
+
+export async function activityOfDayFull(userId: number, date: string): Promise<(ActivityData & { date: string; imagePath: string | null }) | null> {
+  const [rows] = await database().query<any[]>("SELECT DATE_FORMAT(date, '%Y-%m-%d') AS date, data, image_path AS img FROM activities WHERE user_id = ? AND date = ?", [userId, date]);
+  return rows[0] ? { date: rows[0].date, ...parse<ActivityData>(rows[0].data), imagePath: rows[0].img } : null;
+}
+
 // 问答草稿入库：只合并给出的字段，保留同日已导入的其余指标和截图
 export async function mergeBody(userId: number, date: string, measuredAt: string, data: Partial<BodyData>) {
   const [rows] = await database().query<any[]>("SELECT data FROM body_compositions WHERE user_id = ? AND date = ?", [userId, date]);

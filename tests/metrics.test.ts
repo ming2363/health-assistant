@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { resetDb } from "./helpers/db";
-import { activityOfDay, latestBody, mergeActivity, sleepSeries, upsertBody, upsertSleep } from "@/lib/server/repo/metrics";
+import { activityOfDay, activityOfDayFull, bodyOfDay, latestBody, mergeActivity, sleepOfDay, sleepSeries, upsertBody, upsertSleep } from "@/lib/server/repo/metrics";
 
 describe("健康指标", () => {
   beforeEach(resetDb);
@@ -22,5 +22,17 @@ describe("健康指标", () => {
     await mergeActivity(7, "2026-11-28", { steps: 6842, activeKcal: 286 }, null);
     await mergeActivity(7, "2026-11-28", { restingHr: 61, avgSpo2: 95 }, null);
     expect(await activityOfDay(7, "2026-11-28")).toEqual({ steps: 6842, activeKcal: 286, restingHr: 61, avgSpo2: 95 });
+  });
+
+  it("当日详情查询带截图路径，缺日为 null", async () => {
+    await upsertBody(7, "2026-11-28", "2026-11-28 08:00:00", { weightKg: 75.6 }, "7/scale.jpg");
+    await upsertSleep(7, "2026-11-28", { totalMin: 480 }, "7/sleep.jpg");
+    await mergeActivity(7, "2026-11-28", { steps: 8000 }, "7/steps.jpg");
+    expect(await bodyOfDay(7, "2026-11-28")).toMatchObject({ date: "2026-11-28", imagePath: "7/scale.jpg", data: { weightKg: 75.6 } });
+    expect(await sleepOfDay(7, "2026-11-28")).toMatchObject({ totalMin: 480, imagePath: "7/sleep.jpg" });
+    expect(await activityOfDayFull(7, "2026-11-28")).toMatchObject({ steps: 8000, imagePath: "7/steps.jpg" });
+    expect(await bodyOfDay(7, "2026-11-27")).toBeNull();
+    expect(await sleepOfDay(7, "2026-11-27")).toBeNull();
+    expect(await activityOfDayFull(7, "2026-11-27")).toBeNull();
   });
 });

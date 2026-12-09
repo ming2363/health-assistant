@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { api } from "@/components/api";
 import { DateInput } from "@/components/DateInput";
 import { Shell } from "@/components/Shell";
@@ -45,14 +46,16 @@ export function WorkoutsClient() {
   const [kcalDirty, setKcalDirty] = useState(false);
   const [date, setDate] = useState(T);
   const [editingId, setEditingId] = useState<number | null>(null);
-  const [detailId, setDetailId] = useState<number | null>(null);
+  const sp = useSearchParams();
+  // 当日详情页带 ?id= 进入时直接展开对应运动详情
+  const [detailId, setDetailId] = useState<number | null>(() => (/^\d+$/.test(sp.get("id") ?? "") ? Number(sp.get("id")) : null));
   const [busy, setBusy] = useState(false);
 
   const weekStart = useMemo(() => fmtDay(mondayOf(new Date())), []);
   const prevStart = useMemo(() => { const d = mondayOf(new Date()); d.setDate(d.getDate() - 7); return fmtDay(d); }, []);
 
   async function load() {
-    const from = prevStart;
+    const from = sp.get("id") ? "2000-01-01" : prevStart;
     const [w, m] = await Promise.all([
       api<{ rows: Workout[] }>(`/api/workouts?from=${from}&to=${T}`),
       api<{ weights: Array<{ kg: number }>; activities: Act[] }>("/api/metrics?range=week").catch(() => ({ weights: [], activities: [] })),

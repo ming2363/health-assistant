@@ -43,7 +43,7 @@ const byMonth = (rows: Array<{ date: string; y: number }>, mode: "avg" | "sum") 
 const hours = (v: number) => `${(v / 60).toFixed(1)}时`;
 
 // 身体成分字段：中文名与单位
-const BODY_FIELDS: Array<[keyof BodyData, string, string, (v: number) => string]> = [
+export const BODY_FIELDS: Array<[keyof BodyData, string, string, (v: number) => string]> = [
   ["weightKg", "体重", "公斤", (v) => v.toFixed(1)],
   ["bmi", "BMI", "", (v) => v.toFixed(1)],
   ["bodyFatPct", "体脂率", "%", (v) => v.toFixed(1)],
@@ -65,7 +65,7 @@ const BODY_FIELDS: Array<[keyof BodyData, string, string, (v: number) => string]
   ["bodyAge", "身体年龄", "岁", (v) => String(v)],
   ["heartRate", "心率", "次/分", (v) => String(v)],
 ];
-const STAGES: Array<[keyof SleepData, string, string]> = [["deepMin", "深睡", "var(--indigo)"], ["lightMin", "浅睡", "var(--teal)"], ["remMin", "快速眼动", "var(--blue)"], ["awakeMin", "清醒", "var(--orange)"]];
+export const STAGES: Array<[keyof SleepData, string, string]> = [["deepMin", "深睡", "var(--indigo)"], ["lightMin", "浅睡", "var(--teal)"], ["remMin", "快速眼动", "var(--blue)"], ["awakeMin", "清醒", "var(--orange)"]];
 const EXPORT_TYPES = [["body", "体重体脂"], ["meals", "饮食"], ["sleep", "睡眠"], ["activity", "运动与心率"], ["manual", "血压血糖腰围"], ["checkup", "体检报告"]] as const;
 
 const exportIcon = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12M7.5 10.5L12 15l4.5-4.5" /><path d="M5 15v4h14v-4" /></svg>;
@@ -80,11 +80,11 @@ function Empty() {
 }
 
 // 涨跌小标签：较昨日 ↑0.3 公斤
-function Delta({ d, unit }: { d: DeltaInfo | null; unit?: string }) {
+export function Delta({ d, unit }: { d: DeltaInfo | null; unit?: string }) {
   if (!d) return null;
   return <span className="delta num">{d.label}<i>{d.arrow}</i>{d.text}{unit}</span>;
 }
-const bodyDigits = (k: keyof BodyData) => (k === "waistHipRatio" ? 2 : k === "bodyScore" || k === "visceralFat" || k === "bodyAge" || k === "heartRate" ? 0 : 1);
+export const bodyDigits = (k: keyof BodyData) => (k === "waistHipRatio" ? 2 : k === "bodyScore" || k === "visceralFat" || k === "bodyAge" || k === "heartRate" ? 0 : 1);
 
 // 标记与样式移植自 prototype/v2/health/data.html
 type EntryType = "bp" | "glucose" | "waist" | "workout";
@@ -98,6 +98,12 @@ export function DataClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [range, setRange] = useState<Range>("week");
+  // 图表点按选中的日期：气泡显示当日数值，卡片其余区域点击进当日详情
+  const [selW, setSelW] = useState<string | null>(null);
+  const [selS, setSelS] = useState<string | null>(null);
+  const [selA, setSelA] = useState<string | null>(null);
+  const [selH, setSelH] = useState<string | null>(null);
+  const openDay = (date: string, anchor: string) => router.push(`/data/day/${date}#${anchor}`);
   const [data, setData] = useState<Metrics | null>(null);
   const [manual, setManual] = useState<ManualRow[]>([]);
   const [workouts, setWorkouts] = useState<Workout[]>([]);
@@ -251,13 +257,13 @@ export function DataClient() {
           <section id="weight">
             <div className="sec-h"><h2>体重</h2>{data?.goal && <span className="meta">目标 {data.goal.targetWeight.toFixed(1)} 公斤</span>}</div>
             {wLast ? (
-              <div className="group">
+              <div className="group tap" onClick={() => openDay(selW ?? wLast.date, "weight")}>
                 <div className="chart-head">
                   <div><div className="k">{md(wLast.date)}（最新）</div><div className="big num">{wLast.kg.toFixed(1)}<small>公斤</small></div></div>
                   {wDiff != null && <div className="right"><span>{RANGE_TITLE[range]}</span><b className="num">{signed(wDiff)} 公斤</b></div>}
                 </div>
                 <Delta d={dayDelta(wLast.kg, prevWeight?.kg, wLast.date, prevWeight?.date)} unit="公斤" />
-                <div className="svg-wrap"><LineChart points={weights.map((w) => ({ date: w.date, y: w.kg }))} from={rf} to={rt} target={data?.goal?.targetWeight} color="var(--purple)" unit="公斤" /></div>
+                <div className="svg-wrap"><LineChart points={weights.map((w) => ({ date: w.date, y: w.kg }))} from={rf} to={rt} target={data?.goal?.targetWeight} color="var(--purple)" unit="公斤" selected={selW} onSelect={setSelW} onOpen={(d) => openDay(d, "weight")} /></div>
               </div>
             ) : <Empty />}
           </section>
@@ -265,13 +271,13 @@ export function DataClient() {
           <section id="sleep">
             <div className="sec-h"><h2>睡眠</h2>{lastSleep?.score != null && <span className="meta">{sleepLabel}评分 {lastSleep.score}{lastSleep.efficiencyPct != null ? ` · 效率 ${lastSleep.efficiencyPct}%` : ""}</span>}</div>
             {lastSleep ? (
-              <div className="group">
+              <div className="group tap" onClick={() => openDay(selS ?? lastSleep.date, "sleep")}>
                 <div className="chart-head">
                   <div><div className="k">{md(lastSleep.date)}（{sleepLabel}）</div><div className="big num">{Math.floor(lastSleep.totalMin / 60)}<small>时</small>{String(lastSleep.totalMin % 60).padStart(2, "0")}<small>分</small></div></div>
                   {(lastSleep.bedTime || lastSleep.wakeTime) && <div className="right"><span>入睡 — 起床</span><b className="num">{lastSleep.bedTime?.slice(0, 5) ?? "--"} — {lastSleep.wakeTime?.slice(0, 5) ?? "--"}</b></div>}
                 </div>
                 <Delta d={dayDelta(lastSleep.totalMin, prevSleep?.totalMin, lastSleep.date, prevSleep?.date, 0)} unit="分钟" />
-                <div className="svg-wrap"><BarChart bars={range === "year" ? byMonth(sleeps.map((s) => ({ date: s.date, y: s.totalMin })), "avg") : sleeps.map((s) => ({ date: s.date, y: s.totalMin }))} from={rf} to={rt} line={480} fmt={hours} /></div>
+                <div className="svg-wrap"><BarChart bars={range === "year" ? byMonth(sleeps.map((s) => ({ date: s.date, y: s.totalMin })), "avg") : sleeps.map((s) => ({ date: s.date, y: s.totalMin }))} from={rf} to={rt} line={480} fmt={hours} selected={selS} onSelect={setSelS} onOpen={(d) => openDay(d, "sleep")} /></div>
                 {stageTotal > 0 && (
                   <div className="sleep-stage-wrap">
                     <div className="stage-meta num">
@@ -299,7 +305,7 @@ export function DataClient() {
           <section id="body" className="span-2">
             <div className="sec-h"><h2>身体成分</h2>{data?.body && <span className="meta">{md(data.body.date)} {data.body.measuredAt.slice(11)}</span>}</div>
             {data?.body ? (
-              <div className="group body-grid num">
+              <div className="group body-grid num tap" onClick={() => openDay(data.body!.date, "weight")}>
                 {BODY_FIELDS.filter(([k]) => data.body!.data[k] != null).map(([k, label, unit, fmt]) => (
                   <div className="body-cell" key={k}><div className="k">{label}</div><div className="v">{fmt(data.body!.data[k]!)}{unit && <small>{unit}</small>}</div><Delta d={dayDelta(data.body!.data[k]!, bodyPrev?.data[k], data.body!.date, bodyPrev?.date, bodyDigits(k))} unit={unit} /></div>
                 ))}
@@ -310,13 +316,13 @@ export function DataClient() {
           <section id="steps">
             <div className="sec-h"><h2>步数</h2></div>
             {lastAct ? (
-              <div className="group">
+              <div className="group tap" onClick={() => openDay(selA ?? lastAct.date, "steps")}>
                 <div className="chart-head">
                   <div><div className="k">{md(lastAct.date)}（最新）</div><div className="big num">{lastAct.steps!.toLocaleString()}<small>步</small></div></div>
                   {lastAct.activeKcal != null && <div className="right"><span>活动消耗</span><b className="num">{lastAct.activeKcal} 千卡</b></div>}
                 </div>
                 <Delta d={dayDelta(lastAct.steps!, prevAct?.steps, lastAct.date, prevAct?.date, 0)} unit="步" />
-                <div className="svg-wrap"><BarChart bars={range === "year" ? byMonth(activities.map((a) => ({ date: a.date, y: a.steps! })), "sum") : activities.map((a) => ({ date: a.date, y: a.steps! }))} from={rf} to={rt} color="var(--orange)" fmt={(v) => Math.round(v).toLocaleString()} unit="步" /></div>
+                <div className="svg-wrap"><BarChart bars={range === "year" ? byMonth(activities.map((a) => ({ date: a.date, y: a.steps! })), "sum") : activities.map((a) => ({ date: a.date, y: a.steps! }))} from={rf} to={rt} color="var(--orange)" fmt={(v) => Math.round(v).toLocaleString()} unit="步" selected={selA} onSelect={setSelA} onOpen={(d) => openDay(d, "steps")} /></div>
               </div>
             ) : <Empty />}
           </section>
@@ -324,8 +330,8 @@ export function DataClient() {
           <section id="heart">
             <div className="sec-h"><h2>心率、血氧与呼吸</h2>{lastSleep?.avgHr != null && <span className="meta">{md(lastSleep.date)}睡眠监测</span>}</div>
             {lastSleep?.avgHr != null || restingAvg != null || data?.body?.data.heartRate != null ? (
-              <div className="group">
-                {hrPoints.length > 1 && <div className="svg-wrap"><LineChart points={hrPoints} from={rf} to={rt} color="var(--red)" unit="次/分" /></div>}
+              <div className="group tap" onClick={() => openDay(selH ?? lastSleep?.date ?? lastAct?.date ?? rt, "heart")}>
+                {hrPoints.length > 1 && <div className="svg-wrap"><LineChart points={hrPoints} from={rf} to={rt} color="var(--red)" unit="次/分" selected={selH} onSelect={setSelH} onOpen={(d) => openDay(d, "heart")} /></div>}
                 {lastSleep?.avgHr != null && (
                   <div className="vital-grid num">
                     <div className="vital-cell"><div className="k" style={{ color: "var(--red)" }}>睡眠平均心率</div><div className="v">{lastSleep.avgHr}<small>次/分</small></div><Delta d={dayDelta(lastSleep.avgHr, prevSleep?.avgHr, lastSleep.date, prevSleep?.date, 0)} /></div>
@@ -348,19 +354,19 @@ export function DataClient() {
                   const d1 = p ? dayDelta(m.v1, p.v1, cd, pd, 0) : null;
                   const d2 = p && m.type === "bp" ? dayDelta(m.v2 ?? 0, p.v2 ?? 0, cd, pd, 0) : null;
                   return (
-                    <div className="row" key={`m${m.id}`}>
+                    <div className="row tap" key={`m${m.id}`} onClick={() => openDay(m.measuredAt.slice(0, 10), "manual")}>
                       <div className="body"><div className="title">{MANUAL_LABEL[m.type]}{m.type === "glucose" && m.context ? ` · ${m.context}` : ""}</div><div className="sub num">{md(m.measuredAt.slice(0, 10))} {m.measuredAt.slice(11)}</div></div>
                       <span className="val num">{m.type === "bp" ? `${m.v1}/${m.v2} mmHg` : m.type === "glucose" ? `${m.v1} mmol/L` : `${m.v1} 厘米`}</span>
                       {d1 && <span className="delta num">{d1.label}<i>{d1.arrow}</i>{d1.text}{d2 && <>/<i>{d2.arrow}</i>{d2.text}</>}</span>}
-                      <button className="del-btn" aria-label="删除" onClick={() => void remove("manual", m.id)}>×</button>
+                      <button className="del-btn" aria-label="删除" onClick={(e) => { e.stopPropagation(); void remove("manual", m.id); }}>×</button>
                     </div>
                   );
                 })}
                 {workouts.map((w) => (
-                  <div className="row" key={`w${w.id}`}>
+                  <div className="row tap" key={`w${w.id}`} onClick={() => router.push(`/workouts?id=${w.id}`)}>
                     <div className="body"><div className="title">运动 · {w.kind}</div><div className="sub num">{md(w.date)}</div></div>
                     <span className="val num">{w.minutes} 分钟 · {w.kcal} 千卡</span>
-                    <button className="del-btn" aria-label="删除" onClick={() => void remove("workout", w.id)}>×</button>
+                    <button className="del-btn" aria-label="删除" onClick={(e) => { e.stopPropagation(); void remove("workout", w.id); }}>×</button>
                   </div>
                 ))}
               </div>

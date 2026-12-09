@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dateTicks } from "@/components/LineChart";
+import { calloutWidth, dateTicks } from "@/components/LineChart";
 
 // 时间轴刻度：≤7 天逐日、≤31 天取 6 个、更长逐月
 describe("dateTicks", () => {
@@ -17,5 +17,10 @@ describe("dateTicks", () => {
     expect(t).toHaveLength(12);
     expect(t[0]!.label).toBe("1月");
     expect(t.at(-1)!.label).toBe("12月");
+  });
+  it("气泡宽度随中文与详情入口增加", () => {
+    const plain = calloutWidth("12/9 · 70.2", false);
+    expect(calloutWidth("12/9 · 70.2公斤", false)).toBeGreaterThan(plain);
+    expect(calloutWidth("12/9 · 70.2公斤", true)).toBeGreaterThan(calloutWidth("12/9 · 70.2公斤", false));
   });
 });

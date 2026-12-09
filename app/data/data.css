@@ -12,6 +12,15 @@
 .group>.delta{display:flex;margin:0 18px 10px}
 .body-cell .delta,.vital-cell .delta{display:flex;margin-top:3px}
 .row>.delta{margin-left:8px;flex:none}
+/* 可点进当日详情的卡片/行 */
+.group.tap,.row.tap{cursor:pointer}
+.group.tap:active,.row.tap:active{opacity:.88}
+/* 当日详情页 */
+.day-wrap{max-width:860px;margin:0 auto}
+.day-wrap section{scroll-margin-top:76px}
+.day-bar{display:flex;align-items:center;justify-content:center;gap:14px;padding:2px 0 8px}
+.shot{display:block;margin:4px 16px 14px;border-radius:12px;overflow:hidden;border:.5px solid var(--sep)}
+.shot img{display:block;width:100%;max-height:280px;object-fit:cover;object-position:top}
 .chart-head .k{font-size:13px;font-weight:600;color:var(--label2)}
 .chart-head .big{font-size:28px;font-weight:700;line-height:1.1;margin-top:2px}
 .chart-head .big small{font-size:13px;font-weight:500;color:var(--label2);margin-left:3px}
