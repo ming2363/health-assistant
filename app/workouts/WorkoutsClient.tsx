@@ -174,7 +174,7 @@ export function WorkoutsClient() {
   );
 
   return (
-    <Shell active="workout" title="运动" actions={<button type="button" className="btn btn-fill btn-sm" onClick={() => openForm()}>记录运动</button>}>
+    <Shell active="workout" title="运动" navRight={<button type="button" className="btn btn-fill btn-sm" onClick={() => openForm()}>记录运动</button>}>
       <div className="wrap">
         {detail ? <DetailView r={detail} onBack={() => setDetailId(null)} /> : list}
         <Sheet open={formOpen} onClose={() => setFormOpen(false)} title={editingId ? "编辑运动" : "记录运动"} right={<button type="button" className="text-btn" style={{ fontWeight: 600 }} disabled={busy} onClick={() => void save()}>{editingId ? "保存修改" : "保存"}</button>}>
