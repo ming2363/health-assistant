@@ -5,11 +5,12 @@ import { Icon } from "./Icons";
 import { NavbarScroll } from "./NavbarScroll";
 import { RecordSheet } from "./RecordSheet";
 
-type Active = "today" | "food" | "ask" | "data" | "me" | null;
+type Active = "today" | "food" | "ask" | "workout" | "data" | "me" | null;
 const NAV = [
   { key: "today", href: "/", label: "今日", icon: "today" },
   { key: "food", href: "/food", label: "饮食", icon: "food" },
   { key: "ask", href: "/ask", label: "问答", icon: "ask" },
+  { key: "workout", href: "/workouts", label: "运动", icon: "workout" },
   { key: "data", href: "/data", label: "数据", icon: "data" },
   { key: "me", href: "/me", label: "我的", icon: "user" },
 ] as const;

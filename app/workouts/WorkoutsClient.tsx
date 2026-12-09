@@ -1,11 +1,14 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@/components/api";
+import { BarChart } from "@/components/BarChart";
 import { DateInput } from "@/components/DateInput";
+import { Sheet } from "@/components/Sheet";
 import { Shell } from "@/components/Shell";
 import { today } from "@/lib/server/time";
 import { WORKOUT_KINDS, type WorkoutDetail } from "@/lib/server/workout-detail";
+import { dayBars, inRange, kindShare, monthBars, periodOf, stats, streak, type Range } from "@/lib/calc/workout-stats";
 import "./workouts.css";
 
 type Workout = { id: number; date: string; kind: string; minutes: number; kcal: number; detail?: WorkoutDetail | null };
@@ -16,8 +19,6 @@ const pad2 = (n: number) => String(n).padStart(2, "0");
 const md = (d: string) => { const p = d.split("-"); return `${Number(p[1])}月${Number(p[2])}日`; };
 const fmtClock = (s: number) => { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return h > 0 ? `${h}:${pad2(m)}:${pad2(x)}` : `${m}:${pad2(x)}`; };
 const fmtPace = (s: number) => `${Math.floor(s / 60)}'${pad2(s % 60)}"`;
-const fmtDay = (d: Date) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
-function mondayOf(d: Date): Date { const x = new Date(d); const day = (x.getDay() + 6) % 7; x.setDate(x.getDate() - day); return x; }
 
 // 逐点曲线：SVG 折线，纵轴自适应 min/max
 function Curve({ data, color, fmt }: { data: number[]; color: string; fmt: (n: number) => string }) {
@@ -37,9 +38,13 @@ function Curve({ data, color, fmt }: { data: number[]; color: string; fmt: (n: n
 
 export function WorkoutsClient() {
   const T = today();
+  const router = useRouter();
   const [rows, setRows] = useState<Workout[]>([]);
   const [act, setAct] = useState<Act | null>(null);
   const [weight, setWeight] = useState(70);
+  const [range, setRange] = useState<Range>("week");
+  const [filter, setFilter] = useState("全部");
+  const [sel, setSel] = useState<string | null>(null);
   const [kind, setKind] = useState("跑步");
   const [minutes, setMinutes] = useState("30");
   const [kcal, setKcal] = useState("");
@@ -47,20 +52,17 @@ export function WorkoutsClient() {
   const [date, setDate] = useState(T);
   const [editingId, setEditingId] = useState<number | null>(null);
   const sp = useSearchParams();
-  // 当日详情页带 ?id= 进入时直接展开对应运动详情
+  // 记录弹层：?new=1 直达；当日详情页带 ?id= 进入时直接展开对应运动详情
+  const [formOpen, setFormOpen] = useState(sp.get("new") === "1");
   const [detailId, setDetailId] = useState<number | null>(() => (/^\d+$/.test(sp.get("id") ?? "") ? Number(sp.get("id")) : null));
   const [busy, setBusy] = useState(false);
 
-  const weekStart = useMemo(() => fmtDay(mondayOf(new Date())), []);
-  const prevStart = useMemo(() => { const d = mondayOf(new Date()); d.setDate(d.getDate() - 7); return fmtDay(d); }, []);
-
   async function load() {
-    const from = sp.get("id") ? "2000-01-01" : prevStart;
     const [w, m] = await Promise.all([
-      api<{ rows: Workout[] }>(`/api/workouts?from=${from}&to=${T}`),
+      api<{ rows: Workout[] }>(`/api/workouts?from=2000-01-01&to=${T}`),
       api<{ weights: Array<{ kg: number }>; activities: Act[] }>("/api/metrics?range=week").catch(() => ({ weights: [], activities: [] })),
     ]);
-    setRows(w.rows.slice().reverse());
+    setRows(w.rows);
     setAct(m.activities.find((a) => a.date === T) ?? null);
     if (m.weights.length) setWeight(m.weights[m.weights.length - 1]!.kg);
   }
@@ -68,6 +70,12 @@ export function WorkoutsClient() {
 
   const est = Math.round((MET[kind] ?? 4) * weight * (Number(minutes) || 0) / 60);
   const shownKcal = kcalDirty ? kcal : String(est);
+
+  function openForm(r?: Workout) {
+    if (r) { setEditingId(r.id); setKind(r.kind); setMinutes(String(r.minutes)); setKcal(String(r.kcal)); setKcalDirty(true); setDate(r.date); }
+    else { setEditingId(null); setKind("跑步"); setMinutes("30"); setKcal(""); setKcalDirty(false); setDate(T); }
+    setFormOpen(true);
+  }
 
   async function save() {
     if (busy) return;
@@ -80,31 +88,62 @@ export function WorkoutsClient() {
       } else {
         await api("/api/workouts", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
       }
-      setEditingId(null); setKcalDirty(false); setMinutes("30"); setDate(T); setKcal("");
+      setFormOpen(false);
       await load();
     } finally { setBusy(false); }
   }
   async function remove(id: number) { await api(`/api/workouts/${id}`, { method: "DELETE" }); if (detailId === id) setDetailId(null); await load(); }
-  function edit(r: Workout) {
-    setEditingId(r.id); setKind(r.kind); setMinutes(String(r.minutes)); setKcal(String(r.kcal)); setKcalDirty(true); setDate(r.date);
-    document.getElementById("woForm")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
 
-  const week = rows.filter((r) => r.date >= weekStart && r.date <= T);
-  const prevWeek = rows.filter((r) => r.date >= prevStart && r.date < weekStart);
-  const wkMin = week.reduce((s, r) => s + r.minutes, 0);
-  const wkKcal = week.reduce((s, r) => s + r.kcal, 0);
-  const cmpMin = wkMin - prevWeek.reduce((s, r) => s + r.minutes, 0);
-  const weekDates = Array.from({ length: 7 }, (_, i) => { const d = mondayOf(new Date()); d.setDate(d.getDate() + i); return fmtDay(d); });
-  const dayMin = weekDates.map((d) => rows.filter((r) => r.date === d).reduce((s, r) => s + r.minutes, 0));
-  const barMax = Math.max(...dayMin, 1);
-  const todayManual = rows.filter((r) => r.date === T).reduce((s, r) => s + r.kcal, 0);
-  const days = ["一", "二", "三", "四", "五", "六", "日"];
-
+  const period = periodOf(range, T);
+  const cur = inRange(rows, period.from, period.to);
+  const prev = inRange(rows, period.prevFrom, period.prevTo);
+  const s = stats(cur), p = stats(prev);
+  const wk = stats(inRange(rows, periodOf("week", T).from, T));
+  const st = streak(rows, T);
+  const share = kindShare(cur);
+  const bars = range === "year" ? monthBars(cur) : dayBars(cur);
+  const kinds = ["全部", ...share.map((k) => k.kind)];
+  const hist = (filter === "全部" ? cur : cur.filter((r) => r.kind === filter)).slice().reverse();
+  const todayManual = rows.filter((r) => r.date === T).reduce((sum, r) => sum + r.kcal, 0);
   const detail = detailId != null ? rows.find((r) => r.id === detailId) ?? null : null;
+  const goalPct = Math.min(100, Math.round((wk.minutes / 150) * 100));
 
   const list = (
     <div className="wo-layout" id="woLayout">
+      <div className="wo-dash">
+        <div className="range-bar"><div className="seg">{(["week", "month", "year"] as const).map((r) => <button key={r} className={range === r ? "on" : ""} onClick={() => { setRange(r); setSel(null); setFilter("全部"); }}>{r === "week" ? "周" : r === "month" ? "月" : "年"}</button>)}</div></div>
+        <section className="group">
+          <div className="sec-h"><h2>{period.label}概览</h2><span className="meta num">{md(period.from)} – {md(period.to)}</span></div>
+          <div className="wo-stats4">
+            <Stat v={s.count} u="次" k="运动次数" d={s.count - p.count} du="次" pl={period.prevLabel} />
+            <Stat v={s.minutes} u="分钟" k="总时长" d={s.minutes - p.minutes} du="分钟" pl={period.prevLabel} />
+            <Stat v={s.kcal} u="千卡" k="总消耗" d={s.kcal - p.kcal} du="千卡" pl={period.prevLabel} />
+            <Stat v={s.activeDays} u="天" k="活跃天数" d={s.activeDays - p.activeDays} du="天" pl={period.prevLabel} />
+          </div>
+          {range === "week" ? (
+            <div className="wo-goal">
+              <div className="g-row"><span>周目标 150 分钟</span><b className="num">{wk.minutes} / 150</b></div>
+              <div className="g-bar"><i style={{ width: `${goalPct}%` }} /></div>
+              <div className="g-sub">{wk.minutes >= 150 ? "本周目标已达成" : `还差 ${150 - wk.minutes} 分钟达成目标`}{st > 0 ? ` · 已连续运动 ${st} 天` : ""}</div>
+            </div>
+          ) : st > 0 ? <div className="wo-streak num">已连续运动 {st} 天</div> : null}
+        </section>
+        <div className="wo-charts">
+          <section className="group">
+            <div className="sec-h"><h2>运动时长</h2><span className="meta">分钟</span></div>
+            <div className="wo-chart"><BarChart bars={bars} from={period.from} to={period.to} color="var(--green)" unit=" 分钟" weekday={range === "week"} selected={sel} onSelect={setSel} onOpen={(d) => router.push(`/data/day/${d}#steps`)} /></div>
+          </section>
+          <section className="group">
+            <div className="sec-h"><h2>类型分布</h2><span className="meta">按时长</span></div>
+            {share.length === 0 ? <div className="pad muted">本期还没有运动</div> : (
+              <div className="wo-share">{share.map((k) => (
+                <div className="wo-kind" key={k.kind}><span className="n">{k.kind}</span><div className="bar"><i style={{ width: `${k.pct}%` }} /></div><span className="t num">{k.minutes} 分钟 · {k.pct}%</span></div>
+              ))}</div>
+            )}
+          </section>
+        </div>
+      </div>
+
       <section className="group wo-act">
         <div className="sec-h"><h2>今日活动</h2><span className="meta">{md(T)}</span></div>
         <div className="wo-metrics">
@@ -115,37 +154,17 @@ export function WorkoutsClient() {
         <div className="wo-sum">手动运动 <b className="num">+{todayManual}</b> 千卡 · 合计消耗 <b className="num">{(act?.activeKcal ?? 0) + todayManual}</b> 千卡</div>
       </section>
 
-      <section className="group wo-form" id="woForm">
-        <div className="sec-h"><h2>{editingId ? "编辑运动" : "记录运动"}</h2></div>
-        <div className="wo-kinds">{WORKOUT_KINDS.map((k) => <button key={k} type="button" className={`chipk${k === kind ? " on" : ""}`} onClick={() => { setKind(k); }}>{k}</button>)}</div>
-        <div className="field"><label>时长</label><input type="text" inputMode="numeric" className="num" value={minutes} onChange={(e) => setMinutes(e.target.value)} /><span className="unit">分钟</span></div>
-        <div className="wo-quick">{[15, 30, 45, 60].map((m) => <button key={m} type="button" className={`chipq${Number(minutes) === m ? " on" : ""}`} onClick={() => setMinutes(String(m))}>{m}</button>)}</div>
-        <div className="field"><label>消耗{!kcalDirty && <span className="est-tag">估算</span>}</label><input type="text" inputMode="numeric" className="num" value={shownKcal} onChange={(e) => { setKcal(e.target.value); setKcalDirty(true); }} /><span className="unit">千卡</span></div>
-        <div className="field"><label>日期</label><DateInput value={date} onChange={setDate} ariaLabel="日期" /><div className="wo-quick" style={{ padding: 0, marginLeft: "auto" }}><button type="button" className={`chipq${date === T ? " on" : ""}`} onClick={() => setDate(T)}>今天</button></div></div>
-        <div className="pad"><button type="button" className="btn btn-fill btn-block" disabled={busy} onClick={() => void save()}>{editingId ? "保存修改" : "保存"}</button></div>
-      </section>
-
-      <section className="group wo-week">
-        <div className="sec-h"><h2>本周概览</h2><span className="meta">{md(weekStart)} 起</span></div>
-        <div className="wo-stats">
-          <div className="wo-stat"><div className="v num">{week.length}<small> 次</small></div><div className="k">运动次数</div></div>
-          <div className="wo-stat"><div className="v num">{wkMin}<small> 分钟</small></div><div className="k">总时长</div></div>
-          <div className="wo-stat"><div className="v num">{wkKcal}<small> 千卡</small></div><div className="k">总消耗</div></div>
-        </div>
-        <div className="wo-bars">{dayMin.map((m, i) => <div key={i} className={`wo-bar${weekDates[i] === T ? " today" : ""}`}><div className="b" style={{ height: `${Math.round(m / barMax * 72)}px` }} /><div className="d">{days[i]}</div></div>)}</div>
-        <div className="wo-cmp">{cmpMin === 0 ? "与上周持平" : cmpMin > 0 ? `比上周多 ${cmpMin} 分钟` : `比上周少 ${-cmpMin} 分钟`}</div>
-      </section>
-
       <section className="group wo-hist">
-        <div className="sec-h"><h2>历史记录</h2><span className="meta">近两周</span></div>
-        {rows.length === 0 && <div className="state-box"><div className="st-sub">还没有运动记录</div></div>}
-        {rows.map((r, i) => (
+        <div className="sec-h"><h2>运动记录</h2><span className="meta num">{hist.length} 条</span></div>
+        {kinds.length > 1 && <div className="wo-filter">{kinds.map((k) => <button key={k} type="button" className={`chipk${k === filter ? " on" : ""}`} onClick={() => setFilter(k)}>{k}</button>)}</div>}
+        {hist.length === 0 && <div className="state-box"><div className="st-sub">{cur.length === 0 ? "本期还没有运动记录" : "该类型暂无记录"}</div><button type="button" className="btn btn-fill btn-sm" onClick={() => openForm()}>记录运动</button></div>}
+        {hist.map((r, i) => (
           <div key={r.id}>
-            {(i === 0 || rows[i - 1]!.date !== r.date) && <div className="wo-day">{md(r.date)}{r.date === T ? " · 今天" : ""}</div>}
+            {(i === 0 || hist[i - 1]!.date !== r.date) && <div className="wo-day">{md(r.date)}{r.date === T ? " · 今天" : ""}</div>}
             <div className="row" style={{ cursor: "pointer" }} onClick={() => setDetailId(r.id)}>
               <div className="body"><div className="title">{r.detail?.name || r.kind}</div><div className="sub num">{r.minutes} 分钟{r.detail?.main ? ` · ${r.detail.main.v} ${r.detail.main.u}` : ""}</div></div>
               <span className="val num">{r.kcal} 千卡</span>
-              <button type="button" className="edit-btn" onClick={(e) => { e.stopPropagation(); edit(r); }}>编辑</button>
+              <button type="button" className="edit-btn" onClick={(e) => { e.stopPropagation(); openForm(r); }}>编辑</button>
               <button type="button" className="del-btn" aria-label="删除" onClick={(e) => { e.stopPropagation(); void remove(r.id); }}>×</button>
             </div>
           </div>
@@ -155,11 +174,29 @@ export function WorkoutsClient() {
   );
 
   return (
-    <Shell active="data" title="运动" back={{ href: "/data", label: "数据" }}>
+    <Shell active="workout" title="运动" actions={<button type="button" className="btn btn-fill btn-sm" onClick={() => openForm()}>记录运动</button>}>
       <div className="wrap">
         {detail ? <DetailView r={detail} onBack={() => setDetailId(null)} /> : list}
+        <Sheet open={formOpen} onClose={() => setFormOpen(false)} title={editingId ? "编辑运动" : "记录运动"} right={<button type="button" className="text-btn" style={{ fontWeight: 600 }} disabled={busy} onClick={() => void save()}>{editingId ? "保存修改" : "保存"}</button>}>
+          <div className="wo-kinds">{WORKOUT_KINDS.map((k) => <button key={k} type="button" className={`chipk${k === kind ? " on" : ""}`} onClick={() => setKind(k)}>{k}</button>)}</div>
+          <div className="field"><label>时长</label><input type="text" inputMode="numeric" className="num" value={minutes} onChange={(e) => setMinutes(e.target.value)} /><span className="unit">分钟</span></div>
+          <div className="wo-quick">{[15, 30, 45, 60].map((m) => <button key={m} type="button" className={`chipq${Number(minutes) === m ? " on" : ""}`} onClick={() => setMinutes(String(m))}>{m}</button>)}</div>
+          <div className="field"><label>消耗{!kcalDirty && <span className="est-tag">估算</span>}</label><input type="text" inputMode="numeric" className="num" value={shownKcal} onChange={(e) => { setKcal(e.target.value); setKcalDirty(true); }} /><span className="unit">千卡</span></div>
+          <div className="field"><label>日期</label><DateInput value={date} onChange={setDate} ariaLabel="日期" /><div className="wo-quick" style={{ padding: 0, marginLeft: "auto" }}><button type="button" className={`chipq${date === T ? " on" : ""}`} onClick={() => setDate(T)}>今天</button></div></div>
+        </Sheet>
       </div>
     </Shell>
+  );
+}
+
+// 概览统计格：数值 + 与上一自然期的涨跌
+function Stat({ v, u, k, d, du, pl }: { v: number; u: string; k: string; d: number; du: string; pl: string }) {
+  return (
+    <div className="wo-stat">
+      <div className="v num">{v.toLocaleString()}<small> {u}</small></div>
+      <div className="k">{k}</div>
+      <div className={`wo-delta num${d > 0 ? " up" : d < 0 ? " down" : ""}`}>{d === 0 ? `与${pl}持平` : `${pl} ${d > 0 ? "↑" : "↓"}${Math.abs(d).toLocaleString()} ${du}`}</div>
+    </div>
   );
 }
 

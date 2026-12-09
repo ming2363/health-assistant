@@ -12,6 +12,7 @@ const ITEMS = [
   { href: "/meal?mode=text", label: "说或写", icon: "mic" },
   { href: "/meal?mode=dish", label: "我的菜品", icon: "bowl" },
   { href: "/?sheet=weight", label: "记体重", icon: "scale" },
+  { href: "/workouts?new=1", label: "记运动", icon: "workout" },
   { href: "/data?sheet=manual", label: "血压血糖", icon: "pulse" },
   { href: "/import", label: "导入数据", icon: "image" },
 ] as const;

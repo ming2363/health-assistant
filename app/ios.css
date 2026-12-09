@@ -188,7 +188,7 @@ button.row:active,a.row:active{background:var(--press)}
 .rec-shot>svg{flex:none;opacity:.8}
 .rec-err{margin-top:8px;font-size:13px;color:var(--red)}
 .rec-sub{margin:16px 0 8px;font-size:12px;color:var(--label2)}
-.rec-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.rec-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .rec-grid a{display:flex;flex-direction:column;align-items:center;gap:7px;padding:12px 6px;border-radius:14px;background:var(--bg2);font-size:12px;color:var(--label);text-align:center}
 .rec-grid a:active{background:var(--press)}
 .rec-grid .ri{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--soft);color:var(--brand)}

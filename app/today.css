@@ -60,7 +60,7 @@
 .water .ops{display:flex;gap:8px;align-items:center}
 
 @media (min-width:1024px){
-  .metrics{grid-auto-flow:row;grid-template-columns:repeat(5,1fr);overflow:visible}
+  .metrics{grid-auto-flow:row;grid-template-columns:repeat(6,1fr);overflow:visible}
 }
 @media (max-width:767px){
   .energy{gap:16px;padding:16px}

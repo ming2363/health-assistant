@@ -1,6 +1,9 @@
-.wo-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start;grid-template-areas:"act" "form" "week" "hist"}
-.wo-act{grid-area:act}.wo-form{grid-area:form}.wo-week{grid-area:week}.wo-hist{grid-area:hist}
-@media(min-width:1024px){.wo-layout{grid-template-columns:400px minmax(0,1fr);grid-template-areas:"form act" "week hist"}}
+.wo-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start;grid-template-areas:"dash" "act" "hist"}
+.wo-dash{grid-area:dash;display:grid;gap:20px;min-width:0}
+.wo-dash .range-bar{max-width:360px}
+.wo-charts{display:grid;gap:20px;min-width:0}
+.wo-act{grid-area:act}.wo-hist{grid-area:hist}
+@media(min-width:1024px){.wo-layout{grid-template-columns:minmax(0,1fr) 360px;grid-template-areas:"dash dash" "hist act"}.wo-charts{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}}
 .wo-layout .sec-h,.wo-detail .sec-h{display:flex;align-items:baseline;gap:10px;padding:14px 16px 10px}
 .wo-layout .sec-h h2,.wo-detail .sec-h h2{font-size:17px;font-weight:700}
 .wo-layout .sec-h .meta,.wo-detail .sec-h .meta{font-size:13px;color:var(--label2)}
@@ -18,18 +21,32 @@
 .chipq{padding:5px 11px;border-radius:14px;background:var(--fill);font-size:13px;color:var(--label2);white-space:nowrap}
 .chipq.on{background:var(--soft);color:var(--tint);font-weight:600}
 .est-tag{font-size:11px;color:var(--tint);background:var(--soft);border-radius:8px;padding:2px 7px;margin-left:6px;font-weight:600}
-.wo-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--sep);border-top:.5px solid var(--sep)}
+.wo-stats4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--sep);border-top:.5px solid var(--sep)}
+@media(min-width:768px){.wo-stats4{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .wo-stat{background:var(--bg2);padding:12px 16px;text-align:left}
 .wo-stat .v{font-size:20px;font-weight:700;white-space:nowrap}
 .wo-stat .v small{font-size:12px;font-weight:500;color:var(--label2)}
 .wo-stat .k{font-size:12px;color:var(--label2);margin-top:2px}
-.wo-bars{display:flex;gap:8px;align-items:flex-end;height:104px;padding:16px 16px 6px}
-.wo-bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;height:100%;min-width:0}
-.wo-bar .b{background:var(--soft);border-radius:6px 6px 0 0;min-height:3px}
-.wo-bar.today .b{background:var(--tint)}
-.wo-bar .d{font-size:11px;color:var(--label2);text-align:center}
-.wo-bar.today .d{color:var(--tint);font-weight:700}
-.wo-cmp{padding:0 16px 14px;font-size:13px;color:var(--label2)}
+.wo-delta{font-size:11px;color:var(--label3);margin-top:3px;white-space:nowrap}
+.wo-delta.up{color:var(--green)}
+.wo-delta.down{color:var(--orange)}
+.wo-goal{padding:12px 16px 14px;border-top:.5px solid var(--sep)}
+.wo-goal .g-row{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--label2)}
+.wo-goal .g-row b{color:var(--label);font-size:14px}
+.wo-goal .g-bar{height:8px;border-radius:4px;background:var(--fill);overflow:hidden;margin:8px 0 6px}
+.wo-goal .g-bar i{display:block;height:100%;border-radius:4px;background:var(--green)}
+.wo-goal .g-sub{font-size:12px;color:var(--label2)}
+.wo-streak{padding:10px 16px 14px;border-top:.5px solid var(--sep);font-size:13px;color:var(--green);font-weight:600}
+.wo-chart{padding:4px 10px 10px}
+.wo-share{display:grid;gap:10px;padding:6px 16px 16px}
+.wo-kind{display:flex;align-items:center;gap:10px;font-size:13px}
+.wo-kind .n{width:56px;flex:none;color:var(--label2)}
+.wo-kind .bar{flex:1;height:8px;border-radius:4px;background:var(--fill);overflow:hidden}
+.wo-kind .bar i{display:block;height:100%;border-radius:4px;background:var(--green)}
+.wo-kind .t{width:110px;text-align:right;flex:none;font-size:12px;color:var(--label2)}
+.wo-filter{display:flex;gap:8px;overflow-x:auto;padding:0 16px 10px;scrollbar-width:none}
+.wo-filter::-webkit-scrollbar{display:none}
+.wo-filter .chipk{flex:none}
 .wo-hist .row .edit-btn{font-size:13px;color:var(--tint);font-weight:600;padding:4px 8px;flex:none}
 .wo-hist .row .del-btn{font-size:18px;color:var(--label3);padding:4px 8px;flex:none}
 .wo-day{padding:10px 16px 4px;font-size:13px;font-weight:600;color:var(--label2)}
