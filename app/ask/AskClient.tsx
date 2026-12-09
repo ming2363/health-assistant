@@ -1,5 +1,6 @@
 "use client";
-import { plainText } from "@/lib/calc/plainText";
+import Markdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { ASK_FILE_ACCEPT, MAX_ASK_FILES, MAX_ASK_IMAGES } from "@/lib/ask-limits";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -259,7 +260,7 @@ export function AskClient({ initialQ, initialImgs = [] }: { initialQ: string; in
                       <div className="ai-body">{m.error === "GLOBAL_BUDGET_EXCEEDED" ? "今日 AI 额度已用完" : "没有答完"}<button type="button" className="text-btn" style={{ marginLeft: 12 }} onClick={() => retry(m)}>重试</button></div>
                     ) : (
                       <>
-                        <div className="ai-body">{plainText(m.content)}{busy && i === messages.length - 1 && <span className="ai-cursor" />}</div>
+                        <div className="ai-body md"><Markdown remarkPlugins={[remarkGfm]}>{m.content}</Markdown>{busy && i === messages.length - 1 && <span className="ai-cursor" />}</div>
                         {m.drafts?.map((d) => <DraftCard key={d.id} draft={d} onDone={(s) => setDraftDone(d.id, s)} />)}
                         {!!m.opts?.length && (
                           <div className={`q-opts${messages[i + 1] ? " answered" : ""}`}>

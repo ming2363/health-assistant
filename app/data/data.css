@@ -6,6 +6,12 @@
 
 /* 图表卡片头部 */
 .chart-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:16px 18px 8px}
+/* 涨跌小标签 */
+.delta{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:500;color:var(--label2)}
+.delta i{font-style:normal;font-weight:600}
+.group>.delta{display:flex;margin:0 18px 10px}
+.body-cell .delta,.vital-cell .delta{display:flex;margin-top:3px}
+.row>.delta{margin-left:8px;flex:none}
 .chart-head .k{font-size:13px;font-weight:600;color:var(--label2)}
 .chart-head .big{font-size:28px;font-weight:700;line-height:1.1;margin-top:2px}
 .chart-head .big small{font-size:13px;font-weight:500;color:var(--label2);margin-left:3px}

@@ -18,6 +18,12 @@ export async function latestBody(userId: number): Promise<{ date: string; measur
   return rows[0] ? { date: rows[0].date, measuredAt: rows[0].m, data: parse<BodyData>(rows[0].data) } : null;
 }
 
+// 数据页「较昨日/较上次」对比用：最新一条之前的那次测量
+export async function prevBody(userId: number, beforeDate: string): Promise<{ date: string; data: BodyData } | null> {
+  const [rows] = await database().query<any[]>("SELECT DATE_FORMAT(date, '%Y-%m-%d') AS date, data FROM body_compositions WHERE user_id = ? AND date < ? ORDER BY date DESC LIMIT 1", [userId, beforeDate]);
+  return rows[0] ? { date: rows[0].date, data: parse<BodyData>(rows[0].data) } : null;
+}
+
 // 问答草稿入库：只合并给出的字段，保留同日已导入的其余指标和截图
 export async function mergeBody(userId: number, date: string, measuredAt: string, data: Partial<BodyData>) {
   const [rows] = await database().query<any[]>("SELECT data FROM body_compositions WHERE user_id = ? AND date = ?", [userId, date]);

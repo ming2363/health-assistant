@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Sheet } from "./Sheet";
@@ -46,9 +45,10 @@ export function RecordSheet({ open, onClose }: { open: boolean; onClose: () => v
       <div className="rec-sub">分项记录</div>
       <div className="rec-grid">
         {ITEMS.map((i) => (
-          <Link key={i.href} href={i.href} onClick={onClose}>
+          // 整页跳转：部分国产浏览器的 RSC 客户端导航会卡住不切页（点「拍照记一餐」无响应）
+          <a key={i.href} href={`/health${i.href}`} onClick={onClose}>
             <span className="ri"><Icon name={i.icon} size={24} /></span>{i.label}
-          </Link>
+          </a>
         ))}
       </div>
     </Sheet>
