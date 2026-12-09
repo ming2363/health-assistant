@@ -9,8 +9,8 @@ type Active = "today" | "food" | "ask" | "workout" | "data" | "me" | null;
 const NAV = [
   { key: "today", href: "/", label: "今日", icon: "today" },
   { key: "food", href: "/food", label: "饮食", icon: "food" },
-  { key: "ask", href: "/ask", label: "问答", icon: "ask" },
   { key: "workout", href: "/workouts", label: "运动", icon: "workout" },
+  { key: "ask", href: "/ask", label: "问答", icon: "ask" },
   { key: "data", href: "/data", label: "数据", icon: "data" },
   { key: "me", href: "/me", label: "我的", icon: "user" },
 ] as const;
@@ -52,9 +52,9 @@ export function Shell(props: { active: Active; title: string; eyebrow?: string; 
         {props.children}
       </main>
       <nav className="tabbar">
-        {(["today", "food"] as const).map((k) => <Link key={k} className={props.active === k ? "on" : ""} href={tab(k).href}><Icon name={tab(k).icon} size={25} />{tab(k).label}</Link>)}
+        {(["today", "food", "workout"] as const).map((k) => <Link key={k} className={props.active === k ? "on" : ""} href={tab(k).href}><Icon name={tab(k).icon} size={25} />{tab(k).label}</Link>)}
         <a className="tab-center" href="#" onClick={(e) => { e.preventDefault(); setRec(true); }}><span className="fab"><Icon name="plus" size={26} /></span>记录</a>
-        {(["ask", "data"] as const).map((k) => <Link key={k} className={props.active === k ? "on" : ""} href={tab(k).href}><Icon name={tab(k).icon} size={25} />{tab(k).label}</Link>)}
+        {(["ask", "data", "me"] as const).map((k) => <Link key={k} className={props.active === k ? "on" : ""} href={tab(k).href}><Icon name={tab(k).icon} size={25} />{tab(k).label}</Link>)}
       </nav>
       <RecordSheet open={rec} onClose={() => setRec(false)} />
     </div>

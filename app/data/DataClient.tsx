@@ -79,10 +79,11 @@ function Empty() {
   );
 }
 
-// 涨跌小标签：较昨日 ↑0.3 公斤
+// 涨跌小标签：较昨日 ↑0.3 公斤；箭头与数值按股市惯例涨红跌绿
+export const deltaDir = (a: DeltaInfo["arrow"]) => (a === "↑" ? "up" : a === "↓" ? "down" : "");
 export function Delta({ d, unit }: { d: DeltaInfo | null; unit?: string }) {
   if (!d) return null;
-  return <span className="delta num">{d.label}<i>{d.arrow}</i>{d.text}{unit}</span>;
+  return <span className="delta num">{d.label}<b className={deltaDir(d.arrow)}><i>{d.arrow}</i>{d.text}{unit}</b></span>;
 }
 export const bodyDigits = (k: keyof BodyData) => (k === "waistHipRatio" ? 2 : k === "bodyScore" || k === "visceralFat" || k === "bodyAge" || k === "heartRate" ? 0 : 1);
 
@@ -260,7 +261,7 @@ export function DataClient() {
               <div className="group tap" onClick={() => openDay(selW ?? wLast.date, "weight")}>
                 <div className="chart-head">
                   <div><div className="k">{md(wLast.date)}（最新）</div><div className="big num">{wLast.kg.toFixed(1)}<small>公斤</small></div></div>
-                  {wDiff != null && <div className="right"><span>{RANGE_TITLE[range]}</span><b className="num">{signed(wDiff)} 公斤</b></div>}
+                  {wDiff != null && <div className="right"><span>{RANGE_TITLE[range]}</span><b className={`num ${wDiff > 0 ? "up" : wDiff < 0 ? "down" : ""}`}>{signed(wDiff)} 公斤</b></div>}
                 </div>
                 <Delta d={dayDelta(wLast.kg, prevWeight?.kg, wLast.date, prevWeight?.date)} unit="公斤" />
                 <div className="svg-wrap"><LineChart points={weights.map((w) => ({ date: w.date, y: w.kg }))} from={rf} to={rt} target={data?.goal?.targetWeight} color="var(--purple)" unit="公斤" selected={selW} onSelect={setSelW} onOpen={(d) => openDay(d, "weight")} /></div>
@@ -357,7 +358,7 @@ export function DataClient() {
                     <div className="row tap" key={`m${m.id}`} onClick={() => openDay(m.measuredAt.slice(0, 10), "manual")}>
                       <div className="body"><div className="title">{MANUAL_LABEL[m.type]}{m.type === "glucose" && m.context ? ` · ${m.context}` : ""}</div><div className="sub num">{md(m.measuredAt.slice(0, 10))} {m.measuredAt.slice(11)}</div></div>
                       <span className="val num">{m.type === "bp" ? `${m.v1}/${m.v2} mmHg` : m.type === "glucose" ? `${m.v1} mmol/L` : `${m.v1} 厘米`}</span>
-                      {d1 && <span className="delta num">{d1.label}<i>{d1.arrow}</i>{d1.text}{d2 && <>/<i>{d2.arrow}</i>{d2.text}</>}</span>}
+                      {d1 && <span className="delta num">{d1.label}<b className={deltaDir(d1.arrow)}><i>{d1.arrow}</i>{d1.text}</b>{d2 && <>/<b className={deltaDir(d2.arrow)}><i>{d2.arrow}</i>{d2.text}</b></>}</span>}
                       <button className="del-btn" aria-label="删除" onClick={(e) => { e.stopPropagation(); void remove("manual", m.id); }}>×</button>
                     </div>
                   );

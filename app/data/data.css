@@ -9,6 +9,11 @@
 /* 涨跌小标签 */
 .delta{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:500;color:var(--label2)}
 .delta i{font-style:normal;font-weight:600}
+.delta b{display:inline-flex;align-items:center;gap:3px;font-weight:600}
+.delta b.up{color:#E0342B}
+.delta b.down{color:#00A870}
+.chart-head .right b.up{color:#E0342B}
+.chart-head .right b.down{color:#00A870}
 .group>.delta{display:flex;margin:0 18px 10px}
 .body-cell .delta,.vital-cell .delta{display:flex;margin-top:3px}
 .row>.delta{margin-left:8px;flex:none}
