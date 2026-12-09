@@ -58,7 +58,7 @@ export function LineChart({ points, from, to, target, height = 190, color = "var
       <path d={d} fill="none" stroke={color} strokeWidth={2.4} strokeLinejoin="round" strokeLinecap="round" />
       {points.map((p, i) => <circle key={i} cx={sx(p.date)} cy={sy(p.y)} r={p.date === selected ? 6 : i === points.length - 1 ? 5 : 3} fill={color}><title>{`${md(p.date)} ${fmt(p.y)}${unit}`}</title></circle>)}
       {sel && <circle cx={sx(sel.date)} cy={sy(sel.y)} r={10} fill="none" stroke={color} opacity={0.35} strokeWidth={2} />}
-      {showValues && points.map((p, i) => <text key={i} x={sx(p.date)} y={sy(p.y) - 8} textAnchor="middle" fontSize="10" fontWeight={600} fill="var(--label)">{fmt(p.y)}</text>)}
+      {showValues && points.filter((p) => p.date !== selected).map((p, i) => <text key={i} x={sx(p.date)} y={sy(p.y) - 8} textAnchor="middle" fontSize={10} fontWeight={600} fill="var(--label)">{fmt(p.y)}</text>)}
       {onSelect && points.map((p, i) => <rect key={`h${i}`} x={sx(p.date) - hitW / 2} y={PT} width={hitW} height={H - PT - PB} fill="transparent" style={{ cursor: "pointer" }} onClick={(e) => { e.stopPropagation(); onSelect(selected === p.date ? null : p.date); }} />)}
       {sel && <Callout cx={sx(sel.date)} top={sy(sel.y)} label={`${md(sel.date)} · ${fmt(sel.y)}${unit}`} hasOpen={!!onOpen} onOpen={onOpen ? () => onOpen(sel.date) : undefined} W={W} />}
     </svg>
