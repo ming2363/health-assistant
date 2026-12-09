@@ -366,7 +366,7 @@ export function DataClient() {
                 {workouts.map((w) => (
                   <div className="row tap" key={`w${w.id}`} onClick={() => router.push(`/workouts?id=${w.id}`)}>
                     <div className="body"><div className="title">运动 · {w.kind}</div><div className="sub num">{md(w.date)}</div></div>
-                    <span className="val num">{w.minutes} 分钟 · {w.kcal} 千卡</span>
+                    <span className="val num">{w.minutes > 0 ? `${w.minutes} 分钟` : "时长未记录"} · {w.kcal > 0 ? `${w.kcal} 千卡` : "消耗未记录"}</span>
                     <button className="del-btn" aria-label="删除" onClick={(e) => { e.stopPropagation(); void remove("workout", w.id); }}>×</button>
                   </div>
                 ))}

@@ -112,7 +112,7 @@ export function askStream(userId: number, sessionId: number, question: string, m
           if (!mealPhotos.length && !items.length) {
             const miss = "图片未识别到健康数据";
             if (!steps.includes(miss)) { steps.push(miss); ctrl.enqueue(event("step", { label: miss })); }
-            notes.push("\n\n[用户上传了图片，但未能从中识别出健康数据。如实告知用户，并尽力回答其文字问题；可建议图片清晰完整或改用文字描述]");
+            notes.push("\n\n[系统已收到用户上传的图片，但未能从中识别出健康数据。如实告知用户识别失败（图片已收到，不要说没收到或没传过来），并尽力回答其文字问题；可建议图片清晰完整或改用文字描述]");
           } else if (failed) {
             const miss = `${failed} 张图片未识别到健康数据`;
             steps.push(miss); ctrl.enqueue(event("step", { label: miss }));

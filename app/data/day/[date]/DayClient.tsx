@@ -146,7 +146,7 @@ export function DayClient({ date }: { date: string }) {
                   )}
                   {d.workouts.map((w) => (
                     <Link className="row" key={w.id} href={`/workouts?id=${w.id}`}>
-                      <div className="body"><div className="title">{w.detail?.name || w.kind}</div><div className="sub num">{w.minutes} 分钟 · {w.kcal} 千卡</div></div>
+                      <div className="body"><div className="title">{w.detail?.name || w.kind}</div><div className="sub num">{w.minutes > 0 ? `${w.minutes} 分钟` : w.detail?.main ? `${w.detail.main.v} ${w.detail.main.u}` : "时长未记录"} · {w.kcal > 0 ? `${w.kcal} 千卡` : "消耗未记录"}</div></div>
                       <Icon name="chev" size={14} />
                     </Link>
                   ))}

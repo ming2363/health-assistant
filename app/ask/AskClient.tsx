@@ -38,6 +38,7 @@ export function AskClient({ initialQ, initialImgs = [] }: { initialQ: string; in
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [listOpen, setListOpen] = useState(false);
+  const [zoom, setZoom] = useState<string | null>(null);
   const [model, setModel] = useState<string | null>(null);
   const [thinking, setThinking] = useState<ThinkingLevel>("off");
   const [imgs, setImgs] = useState<string[]>(initialImgs);
@@ -193,6 +194,12 @@ export function AskClient({ initialQ, initialImgs = [] }: { initialQ: string; in
   );
 
   useEffect(() => { document.body.classList.toggle("chatting", chatting); return () => document.body.classList.remove("chatting"); }, [chatting]);
+  useEffect(() => {
+    if (!zoom) return;
+    const f = (e: KeyboardEvent) => { if (e.key === "Escape") setZoom(null); };
+    window.addEventListener("keydown", f);
+    return () => window.removeEventListener("keydown", f);
+  }, [zoom]);
 
   return (
     <Shell active="ask" title="问答" navRight={<><button type="button" className="icon-btn mobile-sess-btn" aria-label="新对话" onClick={newChat}><Icon name="plus" size={20} /></button><button type="button" className="icon-btn mobile-sess-btn" aria-label="会话列表" onClick={() => setListOpen(true)}><Icon name="ask" size={20} /></button></>} actions={<button type="button" className="btn btn-gray btn-sm" onClick={newChat}>新对话</button>}>
@@ -226,7 +233,7 @@ export function AskClient({ initialQ, initialImgs = [] }: { initialQ: string; in
                 <button type="button" className="icon-btn ask-attach" aria-label="添加文件" disabled={busy || upBusy || docFiles.length >= MAX_ASK_FILES} onClick={() => fileRef.current?.click()}><Icon name="file" size={20} /></button>
                 <input ref={fileRef} type="file" accept={ASK_FILE_ACCEPT} multiple className="hidden" onChange={(e) => { if (e.target.files?.length) void addFiles(e.target.files); e.target.value = ""; }} />
                 <VoiceButton onText={(t) => setInput((s) => (s ? `${s}，${t}` : t))} />
-                <button type="submit" className="btn btn-fill" disabled={busy || upBusy || (!input.trim() && !imgs.length && !docFiles.length)}>提问</button>
+                <button type="submit" className="btn btn-fill" disabled={busy || upBusy || (!input.trim() && !imgs.length && !docFiles.length)}>发送</button>
               </form>
               <div className="ask-controls">
                 <ModelPicker purpose="text" value={model} onChange={setModel} />
@@ -243,7 +250,7 @@ export function AskClient({ initialQ, initialImgs = [] }: { initialQ: string; in
               <div className="chat-stream">
                 {messages.map((m, i) => m.role === "user" ? (
                   <div className="msg-user" key={i}>
-                    {!!m.images?.length && <div className="msg-imgs">{m.images.map((p) => <img key={p} src={fileUrl(p)} alt="提问图片" />)}</div>}
+                    {!!m.images?.length && <div className="msg-imgs">{m.images.map((p) => <button type="button" key={p} aria-label="查看大图" onClick={() => setZoom(fileUrl(p))}><img src={fileUrl(p)} alt="提问图片" /></button>)}</div>}
                     {!!m.files?.length && <div className="msg-files">{m.files.map((f) => <span className="msg-file" key={f.p}><Icon name="file" size={14} /><span className="mf-name">{f.name}</span></span>)}</div>}
                     <div className="bubble">{m.content}</div>
                   </div>
@@ -283,6 +290,7 @@ export function AskClient({ initialQ, initialImgs = [] }: { initialQ: string; in
         {SessionList}
       </Sheet>
       {pickerEl}
+      {zoom && <div className="img-zoom" role="dialog" aria-modal="true" aria-label="查看大图" onClick={() => setZoom(null)}><img src={zoom} alt="大图" /></div>}
     </Shell>
   );
 }

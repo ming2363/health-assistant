@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { resetDb } from "./helpers/db";
 import { startFakeToolbox } from "./helpers/fake-toolbox";
-import { recognizeHealthImage, saveImport } from "@/lib/server/import/health-image";
+import { recognizeHealthImage, saveImport, importToOps } from "@/lib/server/import/health-image";
+import { applyDraft } from "@/lib/server/ask/drafts";
+import { workoutsBetween } from "@/lib/server/repo/manual";
 import { saveImage } from "@/lib/server/storage";
 import { latestWeight } from "@/lib/server/repo/weights";
 import { activityOfDay, latestBody, sleepSeries } from "@/lib/server/repo/metrics";
@@ -147,6 +149,22 @@ describe("健康数据导入", () => {
     const swim = r[2] as { detail?: { pace?: { per: string }; swim?: { stroke: string } } };
     expect(swim.detail?.pace?.per).toBe("100米");
     expect(swim.detail?.swim?.stroke).toBe("蛙泳");
+  });
+
+  it("运动列表行只有距离/千卡没有时长：minutes/kcal 可选，确认入库补 0 不编造", async () => {
+    close = (await startFakeToolbox({ chat: () => ({ content: JSON.stringify([
+      { type: "workout", date: "2026-12-01", kind: "跑步", detail: { name: "室内跑步", main: { v: "5.0", u: "公里" } } },
+      { type: "workout", date: "2026-12-02", kind: "力量训练", kcal: 50, detail: { name: "哑铃训练" } },
+    ]) }) })).close;
+    const r = await recognizeHealthImage(7, await saveImage(7, jpg()));
+    expect(r).toHaveLength(2);
+    const ops = r.flatMap(importToOps);
+    expect(ops[0]).toMatchObject({ g: "workout", kind: "跑步" });
+    expect(ops[0]).not.toHaveProperty("minutes");
+    expect(ops[1]).toMatchObject({ g: "workout", kcal: 50 });
+    await applyDraft(7, ops);
+    const rows = await workoutsBetween(7, "2026-12-01", "2026-12-02");
+    expect(rows.map((w) => [w.minutes, w.kcal])).toEqual([[0, 0], [0, 50]]);
   });
 
   it("真实模型输出：不带 type 的体重记录数组归一为 weight_history", async () => {

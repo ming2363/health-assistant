@@ -69,7 +69,7 @@ function toItem(r: ImportResult): Item {
   }
   if (r.type === "weight_report") return { type: r.type, date: r.measuredAt.slice(0, 10), time: r.measuredAt.slice(11), fields: toStr(r.fields) };
   if (r.type === "unknown" || r.type === "meal") throw new Error("NOT_RECOGNIZED");
-  if (r.type === "workout") return { type: "workout", date: r.date, kind: r.kind, minutes: String(r.minutes), kcal: String(r.kcal), detail: r.detail ?? null };
+  if (r.type === "workout") return { type: "workout", date: r.date, kind: r.kind, minutes: String(r.minutes ?? ""), kcal: String(r.kcal ?? ""), detail: r.detail ?? null };
   return { type: r.type, date: r.date, time: "", fields: toStr(r.fields) };
 }
 
@@ -81,7 +81,7 @@ function toPayload(item: Item): ImportResult {
   if (item.type === "workout") {
     return {
       type: "workout", date: item.date, kind: item.kind as (typeof WORKOUT_KINDS)[number],
-      minutes: Math.max(1, Math.round(Number(item.minutes) || 0)), kcal: Math.max(0, Math.round(Number(item.kcal) || 0)),
+      minutes: Math.max(0, Math.round(Number(item.minutes) || 0)), kcal: Math.max(0, Math.round(Number(item.kcal) || 0)),
       ...(item.detail ? { detail: item.detail } : {}),
     };
   }

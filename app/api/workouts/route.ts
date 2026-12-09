@@ -7,7 +7,7 @@ import { errorResponse, HttpError, json } from "@/lib/server/errors";
 const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const Body = z.object({
   date: Day, kind: z.enum(WORKOUT_KINDS),
-  minutes: z.number().int().min(1).max(1440), kcal: z.number().int().min(0).max(10000),
+  minutes: z.number().int().min(0).max(1440), kcal: z.number().int().min(0).max(10000),
   detail: WorkoutDetailSchema.nullable().optional(),
 });
 

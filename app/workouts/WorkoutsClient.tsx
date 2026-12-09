@@ -80,7 +80,7 @@ export function WorkoutsClient() {
   async function save() {
     if (busy) return;
     setBusy(true);
-    const body = { date, kind, minutes: Math.max(1, Number(minutes) || 0), kcal: Math.max(0, Number(shownKcal) || 0) };
+    const body = { date, kind, minutes: Math.max(0, Number(minutes) || 0), kcal: Math.max(0, Number(shownKcal) || 0) };
     try {
       if (editingId) {
         const prev = rows.find((r) => r.id === editingId);
@@ -162,8 +162,8 @@ export function WorkoutsClient() {
           <div key={r.id}>
             {(i === 0 || hist[i - 1]!.date !== r.date) && <div className="wo-day">{md(r.date)}{r.date === T ? " · 今天" : ""}</div>}
             <div className="row" style={{ cursor: "pointer" }} onClick={() => setDetailId(r.id)}>
-              <div className="body"><div className="title">{r.detail?.name || r.kind}</div><div className="sub num">{r.minutes} 分钟{r.detail?.main ? ` · ${r.detail.main.v} ${r.detail.main.u}` : ""}</div></div>
-              <span className="val num">{r.kcal} 千卡</span>
+              <div className="body"><div className="title">{r.detail?.name || r.kind}</div><div className="sub num">{r.minutes > 0 ? `${r.minutes} 分钟` : "时长未记录"}{r.detail?.main ? ` · ${r.detail.main.v} ${r.detail.main.u}` : ""}</div></div>
+              <span className="val num">{r.kcal > 0 ? `${r.kcal} 千卡` : "—"}</span>
               <button type="button" className="edit-btn" onClick={(e) => { e.stopPropagation(); openForm(r); }}>编辑</button>
               <button type="button" className="del-btn" aria-label="删除" onClick={(e) => { e.stopPropagation(); void remove(r.id); }}>×</button>
             </div>
@@ -208,7 +208,7 @@ function DetailView({ r, onBack }: { r: Workout; onBack: () => void }) {
   const smax = Math.max(...splits, 1), smin = Math.min(...splits);
   const laps = d.laps ?? [];
   const lmax = Math.max(...laps.map((l) => l.s), 1), lmin = Math.min(...laps.map((l) => l.s));
-  const main = d.main ? `${d.main.v}` : fmtClock(d.seconds ?? r.minutes * 60);
+  const main = d.main ? `${d.main.v}` : (d.seconds != null || r.minutes > 0 ? fmtClock(d.seconds ?? r.minutes * 60) : "—");
   const mainUnit = d.main ? d.main.u : "时长";
   const series = d.series ?? {};
   const curves: Array<[string, number[] | undefined, string, (n: number) => string]> = [
@@ -227,9 +227,9 @@ function DetailView({ r, onBack }: { r: Workout; onBack: () => void }) {
       <section className="group span2">
         <div className="wd-main"><div className="v num">{main}<small> {mainUnit}</small></div></div>
         <div className="wd-sums">
-          {d.main && <div className="c"><div className="v num">{fmtClock(d.seconds ?? r.minutes * 60)}</div><div className="k">时长</div></div>}
-          <div className="c"><div className="v num">{r.kcal}<small> 千卡</small></div><div className="k">活动消耗</div></div>
-          <div className="c"><div className="v num">{d.kcalTotal ?? r.kcal}<small> 千卡</small></div><div className="k">总消耗</div></div>
+          {d.main && (d.seconds != null || r.minutes > 0) && <div className="c"><div className="v num">{fmtClock(d.seconds ?? r.minutes * 60)}</div><div className="k">时长</div></div>}
+          <div className="c"><div className="v num">{r.kcal > 0 ? r.kcal : "—"}<small> 千卡</small></div><div className="k">活动消耗</div></div>
+          <div className="c"><div className="v num">{d.kcalTotal ?? (r.kcal > 0 ? r.kcal : "—")}<small> 千卡</small></div><div className="k">总消耗</div></div>
         </div>
       </section>
 

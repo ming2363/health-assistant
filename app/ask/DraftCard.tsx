@@ -75,8 +75,8 @@ export function DraftCard({ draft, onDone }: { draft: Draft; onDone: (s: "confir
                   {r.time != null && <input className="t" value={r.time} onChange={(e) => upd(i, "time", e.target.value)} aria-label="时间" />}
                   {g === "workout" ? (<>
                     <select className="k" value={r.kind} onChange={(e) => upd(i, "kind", e.target.value)} aria-label="运动类型">{WORKOUT_KINDS.map((k) => <option key={k} value={k}>{k}</option>)}</select>
-                    <span className="pair"><input className="n" value={r.minutes} onChange={(e) => upd(i, "minutes", e.target.value)} aria-label="时长" /><span className="u">分钟</span></span>
-                    <span className="pair"><input className="n" value={r.kcal} onChange={(e) => upd(i, "kcal", e.target.value)} aria-label="消耗" /><span className="u">千卡</span></span>
+                    <span className="pair"><input className="n" value={r.minutes ?? ""} placeholder="选填" onChange={(e) => upd(i, "minutes", e.target.value)} aria-label="时长" /><span className="u">分钟</span></span>
+                    <span className="pair"><input className="n" value={r.kcal ?? ""} placeholder="选填" onChange={(e) => upd(i, "kcal", e.target.value)} aria-label="消耗" /><span className="u">千卡</span></span>
                   </>) : g === "bp" ? (<>
                     <span className="pair"><input className="n" value={r.sys} onChange={(e) => upd(i, "sys", e.target.value)} aria-label="收缩压" /><span className="u">/</span><input className="n" value={r.dia} onChange={(e) => upd(i, "dia", e.target.value)} aria-label="舒张压" /><span className="u">mmHg</span></span>
                   </>) : MULTI_FIELDS[g] ? (<>

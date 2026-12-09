@@ -30,7 +30,7 @@ export const DraftOp = z.discriminatedUnion("g", [
   z.object({ g: z.literal("glucose"), date: Date_, time: Time.optional(), value: z.number().min(1).max(40), context: z.string().max(32).optional() }),
   z.object({ g: z.literal("waist"), date: Date_, cm: z.number().min(30).max(200) }),
   z.object({ g: z.literal("water"), date: Date_, ml: z.number().int().min(50).max(5000) }),
-  z.object({ g: z.literal("workout"), date: Date_, kind: z.enum(WORKOUT_KINDS), minutes: z.number().int().min(1).max(1440), kcal: z.number().int().min(0).max(10000), detail: WorkoutDetailSchema.optional() }),
+  z.object({ g: z.literal("workout"), date: Date_, kind: z.enum(WORKOUT_KINDS), minutes: z.number().int().min(0).max(1440).optional(), kcal: z.number().int().min(0).max(10000).optional(), detail: WorkoutDetailSchema.optional() }),
   z.object({
     g: z.literal("activity"), date: Date_,
     steps: optNum(0, 100000), activeKcal: optNum(0, 5000), distanceKm: optNum(0, 200), exerciseMin: optNum(0, 1440),
@@ -60,7 +60,7 @@ async function applyOp(userId: number, op: DraftOp) {
     case "glucose": return addManual(userId, { type: "glucose", measuredAt: `${op.date} ${op.time ?? "08:00"}`, v1: op.value, v2: null, context: op.context ?? null });
     case "waist": return addManual(userId, { type: "waist", measuredAt: `${op.date} 08:00`, v1: op.cm, v2: null, context: null });
     case "water": return addWater(userId, op.date, op.ml);
-    case "workout": return addWorkout(userId, { date: op.date, kind: op.kind, minutes: op.minutes, kcal: op.kcal, detail: op.detail ?? null });
+    case "workout": return addWorkout(userId, { date: op.date, kind: op.kind, minutes: op.minutes ?? 0, kcal: op.kcal ?? 0, detail: op.detail ?? null });
     case "activity": return mergeActivity(userId, op.date, metricData(op) as ActivityData, null);
     case "body": return mergeBody(userId, op.date, `${op.date} ${op.time ?? "08:00"}`, metricData(op) as Partial<BodyData>);
     case "goal": {

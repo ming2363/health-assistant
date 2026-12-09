@@ -146,7 +146,7 @@ export function TodayClient({ nickname, initial, profile }: Props) {
           <Icon name="search" />
           <input name="q" placeholder="问问健康助手" autoComplete="off" />
           <button type="button" className="icon-btn ask-attach" aria-label="添加图片" disabled={upBusy || homeImgs.length >= MAX_ASK_IMAGES} onClick={openPicker}><Icon name="camera" size={20} /></button>
-          <button className="btn btn-fill" type="submit" disabled={upBusy}>立即提问</button>
+          <button className="btn btn-fill" type="submit" disabled={upBusy}>发送</button>
         </form>
         <div className="hot-q"><span>常问</span>{HOT.map((q) => <Link key={q} href={`/ask?q=${encodeURIComponent(q)}`}>{q}</Link>)}</div>
         {pickerEl}

@@ -41,7 +41,7 @@ export const ImportResult = z.discriminatedUnion("type", [
   z.object({ type: z.literal("sleep"), date: Date_, fields: Sleep }),
   z.object({ type: z.literal("activity"), date: Date_, fields: Activity }),
   z.object({ type: z.literal("heart"), date: Date_, fields: Activity }),
-  z.object({ type: z.literal("workout"), date: Date_, kind: z.enum(WORKOUT_KINDS), minutes: z.number().int().min(1).max(1440), kcal: z.number().int().min(0).max(10000), detail: WorkoutDetailSchema.optional() }),
+  z.object({ type: z.literal("workout"), date: Date_, kind: z.enum(WORKOUT_KINDS), minutes: z.number().int().min(1).max(1440).optional(), kcal: z.number().int().min(0).max(10000).optional(), detail: WorkoutDetailSchema.optional() }),
   z.object({ type: z.literal("meal") }),
   z.object({ type: z.literal("unknown") }),
 ]);
@@ -62,7 +62,7 @@ const PROMPT = (today: string) => `识别这张健康类 App 页面的类型并�
 2. 体重统一换算为公斤（kg）：图中若是「斤」除以 2，若是「lb/磅」乘以 0.4536，保留 1 位小数。
 3. 只填图中明确出现的数值，没出现的字段省略（不要填 null）；「标准体重」「体重控制」等建议性内容不提取；百分比只填数字。
 4. 缺年份时（如 11月28日、11/28），若月日晚于今天（${today.slice(5)}）则按去年（${Number(today.slice(0, 4)) - 1}），否则按今年（${today.slice(0, 4)}）；单次报告图中未标具体时间时 measuredAt 填 "${today} 00:00"。
-5. workout 的 kind 只能是 快走/跑步/骑行/力量训练/游泳/跳绳/瑜伽/徒步/球类/其他 之一（「室内跑步」归跑步、「泳池游泳」归游泳、「哑铃」归力量训练）；minutes 按总时长四舍五入到分钟，kcal 取活动消耗（非总消耗）。
+5. workout 的 kind 只能是 快走/跑步/骑行/力量训练/游泳/跳绳/瑜伽/徒步/球类/其他 之一（「室内跑步」归跑步、「泳池游泳」归游泳、「哑铃」归力量训练）；minutes 按总时长四舍五入到分钟，kcal 取活动消耗（非总消耗）；列表行通常只有名称+距离或千卡+日期，没有的 minutes/kcal 直接省略、不要估算，距离填 detail.main（如 {"v":"5.29","u":"公里"}）。
 6. workout 的 detail 只填图中出现的指标；配速统一换算成整数秒（秒/公里 或 秒/100米）；zones 固定按热身/燃脂/有氧/无氧/极限顺序填秒数。
 7. 若运动页含心率/配速/步频/速度曲线图，沿时间轴均匀采样约 30 个点填入 detail.series 对应数组（读不到的曲线省略）；没有曲线图就不要输出 series。
 8. 若页面是多条记录的列表或多日汇总（如运动记录列表、多日睡眠柱状图、多日步数列表），输出 JSON 数组，每个元素按对应类型的格式各带自己的 date；只有单条记录时仍输出单个对象。`;
@@ -272,7 +272,7 @@ export function importToOps(r: ImportResult): DraftOp[] {
     case "heart":
       return [{ g: "activity", date: r.date, ...r.fields }];
     case "workout":
-      return [{ g: "workout", date: r.date, kind: r.kind, minutes: r.minutes, kcal: r.kcal, ...(r.detail ? { detail: r.detail } : {}) }];
+      return [{ g: "workout", date: r.date, kind: r.kind, ...(r.minutes != null ? { minutes: r.minutes } : {}), ...(r.kcal != null ? { kcal: r.kcal } : {}), ...(r.detail ? { detail: r.detail } : {}) }];
     default:
       return [];
   }
@@ -309,7 +309,7 @@ export async function saveImport(userId: number, item: ImportResult & { imagePat
     case "heart":
       return mergeActivity(userId, item.date, item.fields, img);
     case "workout":
-      await addWorkout(userId, { date: item.date, kind: item.kind, minutes: item.minutes, kcal: item.kcal, detail: item.detail ?? null });
+      await addWorkout(userId, { date: item.date, kind: item.kind, minutes: item.minutes ?? 0, kcal: item.kcal ?? 0, detail: item.detail ?? null });
       return;
     default:
       throw new HttpError(400, "INVALID_INPUT");
