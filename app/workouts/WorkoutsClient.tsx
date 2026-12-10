@@ -67,6 +67,12 @@ export function WorkoutsClient() {
     if (m.weights.length) setWeight(m.weights[m.weights.length - 1]!.kg);
   }
   useEffect(() => { void load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // 回到标签页自动刷新，避免停留在导入前的旧数据
+  useEffect(() => {
+    const onVis = () => { if (document.visibilityState === "visible") void load(); };
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const est = Math.round((MET[kind] ?? 4) * weight * (Number(minutes) || 0) / 60);
   const shownKcal = kcalDirty ? kcal : String(est);
@@ -111,7 +117,7 @@ export function WorkoutsClient() {
   const list = (
     <div className="wo-layout" id="woLayout">
       <div className="wo-dash">
-        <div className="range-bar"><div className="seg">{(["week", "month", "year"] as const).map((r) => <button key={r} className={range === r ? "on" : ""} onClick={() => { setRange(r); setSel(null); setFilter("全部"); }}>{r === "week" ? "周" : r === "month" ? "月" : "年"}</button>)}</div></div>
+        <div className="range-bar"><div className="seg">{(["week", "month", "year"] as const).map((r) => <button key={r} className={range === r ? "on" : ""} onClick={() => { setRange(r); setSel(null); setFilter("全部"); void load(); }}>{r === "week" ? "周" : r === "month" ? "月" : "年"}</button>)}</div></div>
         <section className="group">
           <div className="sec-h"><h2>{period.label}概览</h2><span className="meta num">{md(period.from)} – {md(period.to)}</span></div>
           <div className="wo-stats4">
