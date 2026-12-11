@@ -76,6 +76,8 @@ describe("问答带图提问", () => {
     expect(userMsg).toContain("weight30");
     expect(userMsg).toContain("sleep7");
     expect(userMsg).toContain("都必须先给出一段客观分析");
+    expect(userMsg).toContain("逐项展开");
+    expect(userMsg).toContain("不谄媚不迎合");
     // 历史里用户消息带图片
     const { messages } = await (await getSessionApi(req("t", "GET"), params(id))).json();
     expect(messages[0].images).toEqual([p]);
