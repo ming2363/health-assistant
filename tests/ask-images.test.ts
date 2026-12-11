@@ -72,6 +72,10 @@ describe("问答带图提问", () => {
     expect(userMsg).toContain("不要再调用 propose_import");
     expect(userMsg).toContain("用户身体信息与目标");
     expect(userMsg).toContain("先结合这些信息分析");
+    // 近期趋势随上下文注入，且要求任何类型的记录都先客观分析
+    expect(userMsg).toContain("weight30");
+    expect(userMsg).toContain("sleep7");
+    expect(userMsg).toContain("都必须先给出一段客观分析");
     // 历史里用户消息带图片
     const { messages } = await (await getSessionApi(req("t", "GET"), params(id))).json();
     expect(messages[0].images).toEqual([p]);

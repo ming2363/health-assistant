@@ -5,7 +5,7 @@ import { recallMemories, rememberTurn } from "./memory";
 import { updateSummary } from "./summary";
 import { extractFileText } from "./files";
 import { parseSse } from "./sse";
-import { runTool, TOOLS } from "./tools";
+import { buildHealthSnapshot, runTool, TOOLS } from "./tools";
 import { WRITE_TOOLS, WRITE_TOOL_NAMES, runWriteTool } from "./write-tools";
 import { attachDraftMessage, createDraft, parseOps } from "./drafts";
 import { recognizeHealthImage, importToOps, type ImportResult } from "../import/health-image";
@@ -119,14 +119,17 @@ export function askStream(userId: number, sessionId: number, question: string, m
             notes.push(`\n\n[另有 ${failed} 张图片未识别出健康数据。简短告知用户哪部分没识别到，可建议图片清晰完整或用文字补充数值]`);
           }
           if (mealOk || items.length) {
-            // 识别成功才注入用户身体信息与目标，要求先对照分析再提示确认记录
-            const t = await loadToday(userId);
+            // 识别成功才注入身体信息、目标与近期趋势，要求先客观分析再提示确认记录
+            const [t, s] = await Promise.all([loadToday(userId), buildHealthSnapshot(userId)]);
             const ctx = {
               profile: t.profile, goal: t.goal, currentWeight: t.currentWeight,
               budget: t.budget && { kcal: t.budget.kcal, proteinG: t.budget.proteinG, carbG: t.budget.carbG, fatG: t.budget.fatG },
               eatenToday: t.eaten, burnToday: t.burnKcal, leftKcal: t.leftKcal, waterToday: t.water.total,
+              weight30: s.weight30, body: s.body, sleep7: s.sleep7, activity7: s.activity7, nutrition7: s.nutrition7,
+              // 运动逐点曲线太大，只注入摘要
+              workouts7: s.manual7.workouts.map((w) => ({ date: w.date, kind: w.kind, minutes: w.minutes, kcal: w.kcal })),
             };
-            notes.push(`\n\n[用户身体信息与目标（今日实时）：${JSON.stringify(ctx)}\n回答要求：先结合这些信息分析上面识别到的内容，对照目标进度、今日热量预算与已摄入/消耗给出具体数字和简短建议，最后再提醒用户核对确认记录]`);
+            notes.push(`\n\n[用户身体信息与目标（今日实时，含近30天体重走势与近7天睡眠/活动/饮食/运动）：${JSON.stringify(ctx)}\n回答要求：先结合这些信息分析上面识别到的内容——不论是体重/身体成分、睡眠、运动还是餐食，都必须先给出一段客观分析：把本次数据与近期趋势对照（改善、变差还是持平），引用具体数字和日期，对照目标进度、今日热量预算与已摄入/消耗给出简短可执行的建议；不要只复述识别结果或只提醒确认。最后再提醒用户核对确认记录]`);
           }
           imgNote = notes.join("");
         }
