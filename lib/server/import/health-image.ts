@@ -43,7 +43,7 @@ export const ImportResult = z.discriminatedUnion("type", [
   z.object({ type: z.literal("heart"), date: Date_, fields: Activity }),
   z.object({ type: z.literal("workout"), date: Date_, kind: z.enum(WORKOUT_KINDS), minutes: z.number().int().min(1).max(1440).optional(), kcal: z.number().int().min(0).max(10000).optional(), detail: WorkoutDetailSchema.optional() }),
   z.object({ type: z.literal("meal") }),
-  z.object({ type: z.literal("unknown") }),
+  z.object({ type: z.literal("unknown"), desc: z.string().max(300).optional() }),
 ]);
 export type ImportResult = z.infer<typeof ImportResult>;
 
@@ -55,8 +55,8 @@ const PROMPT = (today: string) => `识别这张健康类 App 页面的类型并�
 - activity（步数与运动）：{"type":"activity","date":"YYYY-MM-DD","fields":{"steps","activeKcal","distanceKm","exerciseMin"}}
 - heart（心率 / 血氧 / 压力）：{"type":"heart","date":"YYYY-MM-DD","fields":{"restingHr","avgHr","avgSpo2","avgStress"}}
 - workout（单次运动记录详情页，如跑步/游泳/骑行/力量训练，含时长、距离、配速、心率区间、分段、步频、训练效果等）：{"type":"workout","date":"YYYY-MM-DD","kind":"跑步","minutes":整数分钟,"kcal":活动消耗千卡,"detail":{"name":"室内跑步","time":"HH:mm","seconds":总秒数,"main":{"v":"5.29","u":"公里"},"kcalTotal":总消耗,"steps":步数,"hr":{"avg":平均心率,"max":最大心率},"zones":[热身,燃脂,有氧,无氧,极限五个区间秒数],"pace":{"avg":平均配速秒,"best":最快配速秒,"per":"公里"},"splits":[每公里配速秒],"cadence":{"avg","max"},"stride":{"avg厘米","max厘米"},"swim":{"stroke":"蛙泳","laps":趟数,"strokes":划水次数,"rateAvg","rateMax","swolfAvg","swolfBest"},"laps":[{"s":每趟秒,"swolf"}],"effect":{"aer":{"v":0到5,"t":"改善"},"ana":{"v","t"}},"load":训练负荷,"rec":恢复小时,"vit":元气值,"series":{"hr":[逐点心率],"pace":[逐点配速秒],"cadence":[逐点步频],"speed":[逐点速度公里每小时]}}}
-- meal（饭菜/食物的实拍照片，不是 App 截图；同一餐的多张照片也归这类）：{"type":"meal"}
-- 都不是：{"type":"unknown"}
+- meal（饭菜/食物/饮品的实拍照片，不是 App 截图；牛奶、酸奶、水果、饮料、包装食品等单样食物也归这类；同一餐的多张照片也归这类）：{"type":"meal"}
+- 都不是：{"type":"unknown","desc":"用一句话客观描述图片里实际是什么"}
 规则：
 1. 若截图里有 2 条及以上不同日期的体重记录，优先输出 weight_history 并逐条完整提取；只有单条体重详情时输出 weight_report。
 2. 体重统一换算为公斤（kg）：图中若是「斤」除以 2，若是「lb/磅」乘以 0.4536，保留 1 位小数。
@@ -219,6 +219,8 @@ export async function recognizeHealthImage(userId: number, imagePaths: string | 
   // 个别模型会把提示词原样回显成数组而不作答（HTTP 仍 200）；解析失败就换下一个视觉模型重试
   const queue: Array<string | undefined> = [undefined, ...(await aiModels("vision", userId)).map((m) => m.model)];
   const tried = new Set<string>();
+  // 判为 unknown 时留下模型对图片内容的客观描述，供问答侧围绕图片本身作答
+  let unknownDesc = "";
   for (const model of queue) {
     if (model && tried.has(model)) continue;
     const out = await aiChat(userId, {
@@ -239,14 +241,17 @@ export async function recognizeHealthImage(userId: number, imagePaths: string | 
     const ok: ImportResult[] = [];
     for (const x of arr) {
       const p = ImportResult.safeParse(normalizeRawImport(x, today));
-      if (p.success) { if (p.data.type !== "unknown") ok.push(p.data); }
+      if (p.success) {
+        if (p.data.type !== "unknown") ok.push(p.data);
+        else if (p.data.desc) unknownDesc = p.data.desc;
+      }
       else console.error(`[vision] ${out.model || model} 字段校验未过：`, JSON.stringify(x).slice(0, 300));
     }
     if (ok.length) return ok;
     // 模型明确判 unknown（单对象）时不再换模型重试
     if (!Array.isArray(raw) && (raw as { type?: unknown } | null)?.type === "unknown") break;
   }
-  throw new HttpError(422, "NOT_RECOGNIZED");
+  throw new HttpError(422, "NOT_RECOGNIZED", unknownDesc || undefined);
 }
 
 // 识别结果转问答草稿操作：与 saveImport 的落库范围一致（体重报告同时写体重历史和身体成分）

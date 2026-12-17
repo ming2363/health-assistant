@@ -98,6 +98,24 @@ describe("问答带图提问", () => {
     expect(text).toContain("event: done");
   });
 
+  it("识别不出指标但视觉模型给出图片描述时，描述交给文字模型围绕图片作答", async () => {
+    const seen: any[] = [];
+    close = (await startFakeToolbox({
+      users: { t: ME },
+      chat: () => ({ content: JSON.stringify({ type: "unknown", desc: "一盒插着吸管的纯牛奶" }) }),
+      stream: (body) => { seen.push(body); return [JSON.stringify({ choices: [{ delta: { content: "这是一盒纯牛奶。" } }] })]; },
+    })).close;
+    const p = await saveImage(7, jpg());
+    const { id } = await (await createSessionApi(req("t", "POST"))).json();
+    const text = await (await ask(req("t", "POST", { text: "帮我识别图片里的健康数据", images: [p] }), params(id))).text();
+    expect(text).toContain("图片未识别到健康数据");
+    expect(text).not.toContain("event: draft");
+    const userMsg = seen[0].messages.at(-1).content as string;
+    expect(userMsg).toContain("图片内容：一盒插着吸管的纯牛奶");
+    expect(userMsg).toContain("围绕图片实际内容回答");
+    expect(userMsg).toContain("不要转述用户没有问的历史记录");
+  });
+
   it("拒绝引用他人图片路径；上传接口限 6 张", async () => {
     close = (await startFakeToolbox({ users: { t: ME } })).close;
     const { id } = await (await createSessionApi(req("t", "POST"))).json();

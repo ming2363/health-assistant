@@ -30,6 +30,19 @@ const toolIcon = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 const arrow = <svg viewBox="0 0 7 12" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round"><path d="M1 1l5 5-5 5" /></svg>;
 const del = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round"><path d="M18 6L6 18M6 6l12 12" /></svg>;
 
+// SSE 事件应用到那条 AI 消息：首次提问与断线续传共用
+function applyAskEvent(e: { event: string; data: any }, patchAi: (p: (m: Msg) => Partial<Msg>) => void) {
+  if (e.event === "step") patchAi((m) => ({ steps: [...m.steps, e.data.label] }));
+  else if (e.event === "reasoning") patchAi((m) => ({ reasoning: (m.reasoning ?? "") + e.data.text }));
+  else if (e.event === "delta") patchAi((m) => ({ content: m.content + e.data.text }));
+  else if (e.event === "reset") patchAi(() => ({ content: "", reasoning: "" }));
+  else if (e.event === "refs") patchAi(() => ({ refs: e.data }));
+  else if (e.event === "draft") patchAi((m) => ({ drafts: [...(m.drafts ?? []), e.data] }));
+  else if (e.event === "question") patchAi(() => ({ opts: e.data.options ?? [], qText: e.data.question }));
+  else if (e.event === "done") patchAi((m) => ({ id: e.data.messageId, content: m.content || m.qText || "" }));
+  else if (e.event === "error") patchAi(() => ({ error: e.data.code, content: "" }));
+}
+
 // 标记与样式移植自 prototype/v2/health/ask.html
 export function AskClient({ initialQ, initialImgs = [] }: { initialQ: string; initialImgs?: string[] }) {
   const [sessions, setSessions] = useState<Session[]>([]);
@@ -51,6 +64,14 @@ export function AskClient({ initialQ, initialImgs = [] }: { initialQ: string; in
   const initialAsked = useRef(false);
   // 跟随滚动：用户停在底部时新回复自动下滚；往上翻看历史时不打断
   const stick = useRef(true);
+  // 断线续传所需的实时状态：进行中的流（可中止）、忙标记、当前会话
+  const liveRef = useRef<{ sid: number; tmp: number; ctrl: AbortController; q: string } | null>(null);
+  const resumeRef = useRef<Promise<void> | null>(null);
+  const busyRef = useRef(false);
+  const currentRef = useRef<number | null>(null);
+  busyRef.current = busy;
+  currentRef.current = current;
+  const patchAiOf = (tmp: number) => (p: (m: Msg) => Partial<Msg>) => setMessages((xs) => xs.map((m) => (m.tmp === tmp ? { ...m, ...p(m) } : m)));
   useEffect(() => {
     const onScroll = () => { stick.current = document.documentElement.scrollHeight - window.scrollY - window.innerHeight < 120; };
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -103,8 +124,13 @@ export function AskClient({ initialQ, initialImgs = [] }: { initialQ: string; in
     if (keepView) return;
     const id = active !== undefined ? active : r.sessions[0]?.id ?? null;
     setCurrent(id);
-    if (id) setMessages((await api<{ messages: Msg[] }>(`/api/ask/sessions/${id}`)).messages);
-    else setMessages([]);
+    if (id) {
+      const msgs = (await api<{ messages: Msg[] }>(`/api/ask/sessions/${id}`)).messages;
+      setMessages(msgs);
+      // 最后一条是提问却没回答：可能上次退出时回答还在后台跑，尝试续传
+      const last = msgs.at(-1);
+      if (last?.role === "user") void resume(id, undefined, last.content);
+    } else setMessages([]);
   }
   // 带 ?q= 进入：先拉会话列表（不切换当前视图），再新建会话提问；否则直接打开最近的会话
   useEffect(() => {
@@ -119,7 +145,10 @@ export function AskClient({ initialQ, initialImgs = [] }: { initialQ: string; in
     setListOpen(false);
     setCurrent(id);
     stick.current = true;
-    setMessages((await api<{ messages: Msg[] }>(`/api/ask/sessions/${id}`)).messages);
+    const msgs = (await api<{ messages: Msg[] }>(`/api/ask/sessions/${id}`)).messages;
+    setMessages(msgs);
+    const last = msgs.at(-1);
+    if (last?.role === "user") void resume(id, undefined, last.content);
   }
   async function removeSession(id: number) {
     await api(`/api/ask/sessions/${id}`, { method: "DELETE" });
@@ -144,7 +173,7 @@ export function AskClient({ initialQ, initialImgs = [] }: { initialQ: string; in
     let sid = retryMsg ? current : fresh ? null : current;
     const tmp = ++tmpSeq.current;
     // 只更新本次提问创建的那条 AI 消息，避免并发加载会话时打到别的消息上
-    const patchAi = (p: (m: Msg) => Partial<Msg>) => setMessages((xs) => xs.map((m) => (m.tmp === tmp ? { ...m, ...p(m) } : m)));
+    const patchAi = patchAiOf(tmp);
     try {
       if (!sid) {
         sid = (await api<{ id: number }>("/api/ask/sessions", { method: "POST" })).id;
@@ -156,25 +185,125 @@ export function AskClient({ initialQ, initialImgs = [] }: { initialQ: string; in
       setMessages(retryMsg ? next : [...next, { role: "user", content: q, steps: [], refs: [], images: sendImgs, files: sendFiles }]);
       const ai: Msg = { tmp, role: "assistant", content: "", steps: [], refs: [], question: q };
       setMessages((xs) => [...xs, ai]);
-      const res = await fetch(`/health/api/ask/sessions/${sid}/messages`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: q, ...(model ? { model } : {}), thinking, ...(sendImgs.length ? { images: sendImgs } : {}), ...(sendFiles.length ? { files: sendFiles } : {}), ...(retryMsg ? { retry: true } : {}) }), credentials: "same-origin" });
+      const ctrl = new AbortController();
+      liveRef.current = { sid, tmp, ctrl, q };
+      const res = await fetch(`/health/api/ask/sessions/${sid}/messages`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: q, ...(model ? { model } : {}), thinking, ...(sendImgs.length ? { images: sendImgs } : {}), ...(sendFiles.length ? { files: sendFiles } : {}), ...(retryMsg ? { retry: true } : {}) }), credentials: "same-origin", signal: ctrl.signal });
+      // 该会话已有运行在跑（如另一标签页发起）：回滚本次未落库的提问、还原输入，接上在跑的回答
+      if (res.status === 409) {
+        setMessages(retryMsg ? messages : next);
+        if (!retryMsg) { setInput(q); setImgs(sendImgs); setDocFiles(sendFiles); }
+        setUpErr("上一条回答还在生成中，请稍候再发");
+        await resume(sid);
+        return;
+      }
       if (!res.ok) throw new Error();
-      for await (const e of readEvents(res)) {
-        if (e.event === "step") patchAi((m) => ({ steps: [...m.steps, e.data.label] }));
-        else if (e.event === "reasoning") patchAi((m) => ({ reasoning: (m.reasoning ?? "") + e.data.text }));
-        else if (e.event === "delta") patchAi((m) => ({ content: m.content + e.data.text }));
-        else if (e.event === "reset") patchAi(() => ({ content: "", reasoning: "" }));
-        else if (e.event === "refs") patchAi(() => ({ refs: e.data }));
-        else if (e.event === "draft") patchAi((m) => ({ drafts: [...(m.drafts ?? []), e.data] }));
-        else if (e.event === "question") patchAi(() => ({ opts: e.data.options ?? [], qText: e.data.question }));
-        else if (e.event === "done") patchAi((m) => ({ id: e.data.messageId, content: m.content || m.qText || "" }));
-        else if (e.event === "error") { patchAi(() => ({ error: e.data.code, content: "" })); break; }
+      try {
+        let finished = false;
+        for await (const e of readEvents(res)) {
+          applyAskEvent(e, patchAi);
+          if (e.event === "done" || e.event === "error") finished = true;
+          if (e.event === "error") break;
+        }
+        // 连接被中间层正常关闭但没收到终止事件：回答可能还在后台跑，按断线续传
+        if (!finished) { await resume(sid, tmp, q); return; }
+      } catch {
+        // 切后台/断网导致连接断开：回答仍在服务器后台跑，改走续传接口接回来
+        await resume(sid, tmp, q);
+        return;
       }
       const r = await api<{ sessions: Session[] }>("/api/ask/sessions");
       setSessions(r.sessions);
     } catch {
+      // 请求刚发出就被中止（如立刻切后台）：运行可能已在服务器启动，同样走续传
+      if (sid && liveRef.current?.tmp === tmp && liveRef.current.ctrl.signal.aborted) { await resume(sid, tmp, q); return; }
       patchAi(() => ({ error: "FAILED", content: "" }));
-    } finally { setBusy(false); }
+    } finally {
+      if (liveRef.current?.tmp === tmp) liveRef.current = null;
+      setBusy(false);
+    }
   }
+
+  // 续传：重放后台运行已发事件并接着直播；idle 表示运行已结束，改读数据库落库消息
+  // 已有续传在跑时共享同一个 Promise，调用方 await 到的就是真实完成时机
+  function resume(sid: number, tmp?: number, q = ""): Promise<void> {
+    if (resumeRef.current) return resumeRef.current;
+    const p = doResume(sid, tmp, q).finally(() => { resumeRef.current = null; });
+    resumeRef.current = p;
+    return p;
+  }
+  async function doResume(sid: number, tmp?: number, q = "") {
+    const t = tmp ?? ++tmpSeq.current;
+    const patchAi = patchAiOf(t);
+    setBusy(true);
+    try {
+      // fails：连续无进展的断线次数；total：总重连上限，防止异常情况下无限重连
+      let fails = 0, total = 0;
+      while (total++ < 10) {
+        const ctrl = new AbortController();
+        liveRef.current = { sid, tmp: t, ctrl, q };
+        let started = false;
+        let progressed = false;
+        try {
+          const res = await fetch(`/health/api/ask/sessions/${sid}/stream`, { credentials: "same-origin", signal: ctrl.signal });
+          if (!res.ok) throw new Error();
+          let idle = false, terminal = false;
+          for await (const e of readEvents(res)) {
+            if (e.event === "idle") { idle = true; break; }
+            progressed = true;
+            if (!started) {
+              started = true;
+              // 事件从头重放：已有占位消息先清空避免与半截内容叠加；按 tmp 去重防止重试时追加重复气泡；会话已切走时不动当前视图
+              if (currentRef.current === sid) {
+                if (tmp !== undefined) patchAi(() => ({ content: "", reasoning: "", steps: [], refs: [], drafts: [], error: undefined, question: q }));
+                else setMessages((xs) => (xs.some((m) => m.tmp === t)
+                  ? xs.map((m) => (m.tmp === t ? { ...m, content: "", reasoning: "", steps: [], refs: [], drafts: [], error: undefined, question: q } : m))
+                  : [...xs, { tmp: t, role: "assistant", content: "", steps: [], refs: [], question: q }]));
+              }
+            }
+            applyAskEvent(e, patchAi);
+            if (e.event === "done" || e.event === "error") terminal = true;
+            if (e.event === "error") break;
+          }
+          if (idle) {
+            const msgs = (await api<{ messages: Msg[] }>(`/api/ask/sessions/${sid}`)).messages;
+            const last = msgs.at(-1);
+            // 只有提问没有回答（如服务重启导致运行丢失）：给出可重试的失败气泡；会话已切走时不覆盖当前视图
+            if (currentRef.current === sid) setMessages(last?.role === "user" ? [...msgs, { role: "assistant", content: "", steps: [], refs: [], error: "FAILED", question: last.content }] : msgs);
+            return;
+          }
+          if (terminal) {
+            const r = await api<{ sessions: Session[] }>("/api/ask/sessions");
+            setSessions(r.sessions);
+            return;
+          }
+          // 连接被中间层正常关闭但没收到终止事件：按断线重连
+          fails = progressed ? 0 : fails + 1;
+          if (fails >= 3) break;
+        } catch {
+          // 连接又断了（如再次切后台回来）：重连续传；本次已有进展则不计入连续失败
+          fails = progressed ? 1 : fails + 1;
+          if (fails >= 3) break;
+        }
+      }
+      patchAi(() => ({ error: "FAILED", content: "" }));
+    } finally {
+      if (liveRef.current?.tmp === t) liveRef.current = null;
+      setBusy(false);
+    }
+  }
+
+  // 回到前台：连接可能已被浏览器挂起——中止旧连接触发续传；空闲时检查是否有未答完的提问
+  useEffect(() => {
+    const onVis = () => {
+      if (document.visibilityState !== "visible") return;
+      const live = liveRef.current;
+      if (live) { live.ctrl.abort(); return; }
+      const sid = currentRef.current;
+      if (sid && !busyRef.current) void resume(sid);
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   function submit(e: FormEvent<HTMLFormElement>) { e.preventDefault(); void ask(input); }
   // 重试：用同一个问题再问一次，不新建会话
   function retry(m: Msg) { void ask(m.question ?? "", false, current ? m : undefined); }
